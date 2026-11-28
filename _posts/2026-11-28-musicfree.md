@@ -7,6 +7,8 @@ catalog:      true
 tags:
     - 开源分享
     - 音乐
+tags:
+    - 开源分享
 ---
 
 > 周董发新歌了～
@@ -25,14 +27,15 @@ MusicFree 是一款基于 TypeScript + Electron 开发的桌面端音乐播放�
 
 ### 核心特点
 
-| 特性 | 说明 |
-|---|---|
-| 🎵 插件化 | 通过插件接入不同音源，自由扩展 |
-| 🔒 完全开源 | GitHub 开源，代码透明可审计 |
-| 🚫 无广告 | 纯净体验，没有任何商业推广 |
-| 🎨 个性主题 | 支持浅色/深色模式，可自定义配色 |
-| 📱 跨平台 | Windows、macOS、Linux、Android、Harmony OS 全支持 |
-| 💾 本地收藏 | 歌单、播放记录本地存储，隐私安全 |
+
+| 特性        | 说明                                              |
+| ----------- | ------------------------------------------------- |
+| 🎵 插件化   | 通过插件接入不同音源，自由扩展                    |
+| 🔒 完全开源 | GitHub 开源，代码透明可审计                       |
+| 🚫 无广告   | 纯净体验，没有任何商业推广                        |
+| 🎨 个性主题 | 支持浅色/深色模式，可自定义配色                   |
+| 📱 跨平台   | Windows、macOS、Linux、Android、Harmony OS 全支持 |
+| 💾 本地收藏 | 歌单、播放记录本地存储，隐私安全                  |
 
 ## 安装教程
 
@@ -41,11 +44,8 @@ MusicFree 是一款基于 TypeScript + Electron 开发的桌面端音乐播放�
 访问最上方 GitHub Releases 页面，根据你的系统选择对应版本：
 
 - Windows：MusicFree-xxx-win32-x64.exe
-
 - macOS：MusicFree-xxx-mac.dmg
-
 - Linux：MusicFree-xxx-linux.AppImage
-
 - Android: xxx.apk
 
 ### 2. 安装插件
@@ -53,12 +53,9 @@ MusicFree 是一款基于 TypeScript + Electron 开发的桌面端音乐播放�
 MusicFree 本身只是一个播放器框架，**需要安装插件才能播放音乐**，具体安装步骤如下：
 
 1. 打开 MusicFree 软件，点击左侧「插件管理」
-
-1. 点击「从网络安装」
-
-1. 输入插件地址（可在 GitHub 搜索 “musicfree-plugin” 找到社区维护的插件源，或者直接输入 [https://raw.gitcode.com/maotoumao/MusicFreePlugins/raw/master/plugins.json](https://raw.gitcode.com/maotoumao/MusicFreePlugins/raw/master/plugins.json) ）
-
-1. 安装完成后，在“音源”中选择对应的插件即可使用
+2. 点击「从网络安装」
+3. 输入插件地址（可在 GitHub 搜索 “musicfree-plugin” 找到社区维护的插件源，或者直接输入 [https://raw.gitcode.com/maotoumao/MusicFreePlugins/raw/master/plugins.json](https://raw.gitcode.com/maotoumao/MusicFreePlugins/raw/master/plugins.json) ）
+4. 安装完成后，在“音源”中选择对应的插件即可使用
 
 ![MusicFree-3](/img/in-post/musicfree/3.png)
 
@@ -77,11 +74,8 @@ MusicFree 的界面非常清爽，左侧是导航栏（首页、搜索、歌单�
 ### 歌单管理灵活
 
 - 支持创建本地歌单
-
 - 支持导入外部歌单（通过插件）
-
 - 播放记录自动保存
-
 - 支持歌词显示
 
 ### 音质选择
@@ -92,14 +86,15 @@ MusicFree 的界面非常清爽，左侧是导航栏（首页、搜索、歌单�
 
 ## 对比其他播放器
 
-| 功能 | MusicFree | 主流音乐APP |
-|---|---|---|
-| 费用 | 完全免费 | 部分功能需会员 |
-| 广告 | 无 | 有 |
-| 开源 | ✅ | ❌ |
-| 插件扩展 | ✅ | ❌ |
-| 跨平台 | ✅ | 部分支持 |
-| 隐私保护 | 本地存储 | 云端同步 |
+
+| 功能     | MusicFree | 主流音乐APP    |
+| -------- | --------- | -------------- |
+| 费用     | 完全免费  | 部分功能需会员 |
+| 广告     | 无        | 有             |
+| 开源     | ✅        | ❌             |
+| 插件扩展 | ✅        | ❌             |
+| 跨平台   | ✅        | 部分支持       |
+| 隐私保护 | 本地存储  | 云端同步       |
 
 ## 写在最后
 
@@ -109,13 +104,12 @@ MusicFree 的设计理念很纯粹：**做一个干净、开放、可扩展的�
 
 ## 下载方式
 
-1. Github 开源地址，点击右侧的release下载手机版：[https://github.com/maotoumao/MusicFree](https://github.com/maotoumao/MusicFree) 
+1. Github 开源地址，点击右侧的release下载手机版：[https://github.com/maotoumao/MusicFree](https://github.com/maotoumao/MusicFree)
 
 桌面版：[https://github.com/maotoumao/MusicFreeDesktop](https://github.com/maotoumao/MusicFreeDesktop)
 
 1. 项目网站，有详细介绍和所有版本的下载链接[https://musicfree.catcat.work/](https://musicfree.catcat.work/)
-
-1. 关注公众号后，回复关键词 “ **MusicFree **” 或者 “ **128 **”，即可获取windows和安卓安装包的下载链接。
+2. 关注公众号后，回复关键词 “ **MusicFree **” 或者 “ **128 **”，即可获取windows和安卓安装包的下载链接。
 
 > © 免责声明
 
