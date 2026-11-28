@@ -6,9 +6,9 @@ header-style: text
 catalog:      true
 tags:
     - 开源分享
+    - 音乐
 tags:
     - 开源分享
-    - 音乐
 ---
 
 > 周董发新歌了～
