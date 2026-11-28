@@ -6,9 +6,9 @@ header-style: text
 catalog:      true
 tags:
     - 开源分享
-    - 音乐
 tags:
     - 开源分享
+    - 音乐
 ---
 
 > 周董发新歌了～
@@ -108,11 +108,4 @@ MusicFree 的设计理念很纯粹：**做一个干净、开放、可扩展的�
 
 桌面版：[https://github.com/maotoumao/MusicFreeDesktop](https://github.com/maotoumao/MusicFreeDesktop)
 
-1. 项目网站，有详细介绍和所有版本的下载链接[https://musicfree.catcat.work/](https://musicfree.catcat.work/)
-2. 关注公众号后，回复关键词 “ **MusicFree **” 或者 “ **128 **”，即可获取windows和安卓安装包的下载链接。
-
-> © 免责声明
-
-> 1.本公众号所有内容均来源于网络，版权归原版权方所有。如果侵犯了您的合法权益，请联系我们会及时删除。
-
-> 2.本公众号资源均来自互联网收集整理，仅供大家学习交流使用，不得用于任何商业用途。若使用商业用途，请购买正版授权，否则一切后果将由下载用户本人自行承担！
+项目网站，有详细介绍和所有版本的下载链接[https://musicfree.catcat.work/](https://musicfree.catcat.work/)
