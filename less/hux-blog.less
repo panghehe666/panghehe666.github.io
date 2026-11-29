@@ -1216,6 +1216,13 @@ select{color:var(--phh-primary);border:1px solid #bfe0e8;border-radius:8px;paddi
 }
 .intro-header .post-heading h1{text-shadow:0 2px 18px rgba(0,0,0,.3);}
 .intro-header .post-heading .subheading{text-shadow:0 1px 10px rgba(0,0,0,.28);}
+/* 纯文字头部：浅色底上不要投影，避免标题发虚重影 */
+.intro-header.style-text .site-heading h1,
+.intro-header.style-text .page-heading h1,
+.intro-header.style-text .post-heading h1,
+.intro-header.style-text .site-heading .subheading,
+.intro-header.style-text .page-heading .subheading,
+.intro-header.style-text .post-heading .subheading{text-shadow:none;}
 hr.small{
   border:0;height:3px;border-radius:3px;max-width:130px;margin:18px auto;
   background:linear-gradient(90deg,transparent,rgba(255,255,255,.95),transparent);
