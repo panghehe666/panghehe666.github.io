@@ -22,7 +22,11 @@
 
       // Optional: route relative /img/ to jsDelivr for faster global delivery
       var src = img.getAttribute('src') || '';
-      if (src.indexOf('/img/') === 0 && src.indexOf('cdn.jsdelivr.net') === -1) {
+      if (
+        src.indexOf('/img/') === 0 &&
+        src.indexOf('cdn.jsdelivr.net') === -1 &&
+        src.indexOf('://') === -1
+      ) {
         img.setAttribute('src', cdnBase + src);
       }
     });

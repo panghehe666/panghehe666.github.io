@@ -51,7 +51,7 @@ GitHub 仓库（发布页和安装包都在这里）：
 
 ### 1.2 为什么值得用
 
-![DSH Go 新对话界面：中午好，今天想做点什么？](/img/in-post/dsh-go-adv/01-app-home.jpg)
+![DSH Go 新对话界面：中午好，今天想做点什么？](https://panghehe666.github.io/img/in-post/dsh-go-adv/01-app-home.jpg)
 
 **① 现代化界面**
 
@@ -102,7 +102,7 @@ AI 干活最怕的是什么？**改坏了，还找不回来。**
 
 **进入「创造模式」，用大白话告诉 AI 你要什么，它直接帮你把插件写出来、装上去。**
 
-![在 DSH Go 里让 AI 写一个「花费」胶囊插件](/img/in-post/dsh-go-adv/02-plugin-dev.jpg)
+![在 DSH Go 里让 AI 写一个「花费」胶囊插件](https://panghehe666.github.io/img/in-post/dsh-go-adv/02-plugin-dev.jpg)
 
 拿图上这个真实案例来说：我在输入框上方加了个「花费」胶囊，一点就能看花了多少钱。过程就是：
 
