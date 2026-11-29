@@ -335,18 +335,31 @@
            box.querySelector('[contenteditable="true"]');
   }
 
+  /* Vditor 里可能存在多个 contenteditable：不能固定取第一个，
+     必须从光标所在节点往上找它真正的可编辑根 */
+  function caretHost(node) {
+    var el = node && (node.nodeType === 1 ? node : node.parentElement);
+    if (!el || !el.closest) return null;
+    return el.closest('[contenteditable="true"]');
+  }
+
   /* Vditor IR 的光标可能挂在元素上,用 Range 取「光标前的全文」,兼容两种情况。
      注意:Vditor 会在光标处放零宽空格(\u200b)/<wbr> 做锚点,先清洗零宽字符与末尾换行
      再匹配 [[ ,否则会匹配失败导致补全弹窗不出现 */
   function wikiCaret() {
-    var host = wikiHost();
-    if (!host) { dbg('caret: NO HOST'); return null; }
     var sel = window.getSelection();
     if (!sel || !sel.rangeCount) { dbg('caret: NO RANGE rc=' + (sel ? sel.rangeCount : 'null')); return null; }
     var r = sel.getRangeAt(0);
     if (!r.collapsed) { dbg('caret: NOT COLLAPSED'); return null; }
     var node = r.startContainer;
-    if (!node || !host.contains(node)) { dbg('caret: NODE OUTSIDE host=' + host.nodeName + ' node=' + (node ? node.nodeName : 'null')); return null; }
+    if (!node) { dbg('caret: NO NODE'); return null; }
+    var host = caretHost(node);
+    if (!host) {
+      var box0 = $('pe-editor');
+      if (box0 && box0.contains(node)) host = wikiHost();
+    }
+    if (!host) { dbg('caret: NO HOST node=' + node.nodeName); return null; }
+    if (!host.contains(node)) { dbg('caret: NODE OUTSIDE host=' + host.nodeName + ' node=' + node.nodeName); return null; }
     var pre = document.createRange();
     try {
       pre.selectNodeContents(host);
