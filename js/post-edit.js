@@ -340,23 +340,23 @@
      再匹配 [[ ,否则会匹配失败导致补全弹窗不出现 */
   function wikiCaret() {
     var host = wikiHost();
-    if (!host) return null;
+    if (!host) { dbg('caret: NO HOST'); return null; }
     var sel = window.getSelection();
-    if (!sel || !sel.rangeCount) return null;
+    if (!sel || !sel.rangeCount) { dbg('caret: NO RANGE rc=' + (sel ? sel.rangeCount : 'null')); return null; }
     var r = sel.getRangeAt(0);
-    if (!r.collapsed) return null;
+    if (!r.collapsed) { dbg('caret: NOT COLLAPSED'); return null; }
     var node = r.startContainer;
-    if (!node || !host.contains(node)) return null;
+    if (!node || !host.contains(node)) { dbg('caret: NODE OUTSIDE host=' + host.nodeName + ' node=' + (node ? node.nodeName : 'null')); return null; }
     var pre = document.createRange();
     try {
       pre.selectNodeContents(host);
       pre.setEnd(node, r.startOffset);
-    } catch (e) { return null; }
+    } catch (e) { dbg('caret: RANGE ERR ' + e.message); return null; }
     var raw = pre.toString();
     /* 清洗零宽字符与末尾换行后取查询串 */
     var txt = raw.replace(/[\u200b\ufeff\u200c\u200d\u00a0]/g, '').replace(/[\r\n]+$/, '');
     var m = txt.match(/\[\[([^\[\]\n]{0,80})$/);
-    if (!m) return null;
+    if (!m) { dbg('caret: NO MATCH raw=' + JSON.stringify(raw.slice(-50)) + ' txt=' + JSON.stringify(txt.slice(-50))); return null; }
     /* 用原始串定位 [[ 起点,插入替换时按此偏移选文本 */
     var rawStart = raw.lastIndexOf('[[');
     if (rawStart < 0) rawStart = 0;
