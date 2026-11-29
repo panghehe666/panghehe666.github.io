@@ -228,6 +228,7 @@
   /* ---------------- Vditor(IR 即时渲染) ---------------- */
   var taEl = null;
   function initEditor(value) {
+    dbg('initEditor: start');
     if (vd) { try { vd.destroy(); } catch (e) {} vd = null; }
     taEl = null;
     st.fallback = false;
@@ -261,10 +262,12 @@
         hljs: { style: 'github' },
         markdown: { toc: true }
       },
-      after: function () { $('pe-editor').classList.remove('pe-booting'); removeLoading(); },
-      input: function () { markDirty(); }
+      after: function () { $('pe-editor').classList.remove('pe-booting'); removeLoading(); dbg('vditor: after'); },
+      input: function () { markDirty(); dbg('vditor input callback'); }
     });
+    dbg('vditor: created');
     bindWiki();
+    dbg('bindWiki: done');
   }
   /* 普通编辑器:HTML 文章 / 私密文章 / Vditor 加载失败时用 */
   function initPlain(value, isHtml) {
@@ -406,6 +409,7 @@
   }
 
   function wikiUpdate() {
+    dbg('update: fallback=' + st.fallback);
     if (st.fallback) { wikiClose(); return; }
     var hit = wikiCaret();
     if (!hit) { wikiClose(); dbg('update: 未检测到 [['); return; }
@@ -503,11 +507,14 @@
   }
 
   function bindWiki() {
-    if (wikiBound) return;
+    if (wikiBound) { dbg('bindWiki: already bound'); return; }
     wikiBound = true;
     var box = $('pe-editor');
+    if (!box) { dbg('bindWiki: NO BOX'); return; }
+    dbg('bindWiki: binding');
     box.addEventListener('keydown', wikiKeydown, true);
     function poke() {
+      dbg('poke');
       if (wikiTimer) clearTimeout(wikiTimer);
       wikiTimer = setTimeout(wikiUpdate, 70);
     }
@@ -520,6 +527,21 @@
     box.addEventListener('blur', function () { setTimeout(wikiClose, 200); }, true);
     /* 中文输入法组词结束也刷新 */
     box.addEventListener('compositionend', poke, true);
+    /* 文档级兜底:即使事件没冒泡到 #pe-editor,只要发生在编辑器内也触发 */
+    document.addEventListener('input', function (e) {
+      var b = $('pe-editor');
+      if (!b || !e.target || !b.contains(e.target)) return;
+      dbg('doc input: ' + (e.inputType || '') + ' data=' + JSON.stringify(e.data));
+      poke();
+    }, true);
+    document.addEventListener('keyup', function (e) {
+      var b = $('pe-editor');
+      if (!b || !e.target || !b.contains(e.target)) return;
+      if (e.key === 'Enter' || e.key === 'ArrowDown' || e.key === 'ArrowUp' ||
+          e.key === 'Escape' || e.key === 'Tab') return;
+      dbg('doc keyup: ' + e.key);
+      poke();
+    }, true);
     document.addEventListener('selectionchange', function () {
       if (!wikiEl || !wikiEl.classList.contains('on')) return;
       if (wikiTimer) clearTimeout(wikiTimer);
