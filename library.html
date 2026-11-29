@@ -1,0 +1,47 @@
+---
+layout: page
+title: "知识库"
+description: "所有笔记 · 分类、双链与收藏"
+permalink: /library/
+header-img: "img/bg-little-universe.jpg"
+---
+
+<link rel="stylesheet" href="{{ '/css/knowledge.css' | prepend: site.baseurl }}?v=20261129">
+
+<div markdown="0">
+  <div class="kb-root" id="kb-app">
+    <div class="kb-stats" id="kb-stats"></div>
+
+    <div class="kb-panel">
+      <div class="kb-search">
+        <input id="kb-q" type="search" placeholder="搜索笔记标题、标签或摘要…" autocomplete="off">
+        <i class="fa fa-search"></i>
+      </div>
+      <div class="kb-toolrow">
+        <div class="kb-chips" id="kb-chips"></div>
+        <select id="kb-sort" class="kb-sort" aria-label="排序方式">
+          <option value="recent">最近更新</option>
+          <option value="title">按标题</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="kb-fav-sec"></div>
+    <div id="kb-recent-sec"></div>
+
+    <div class="kb-sec">
+      <h3 id="kb-list-title">全部笔记</h3>
+      <span class="kb-mini" id="kb-count"></span>
+    </div>
+    <div class="kb-list" id="kb-list"></div>
+
+    <div class="kb-sec" style="margin-top:28px">
+      <h3>知识库体检</h3>
+      <span class="kb-mini">帮助发现可以补充链接的笔记</span>
+    </div>
+    <div class="kb-panel">
+      <div class="kb-diag" id="kb-diag"></div>
+    </div>
+  </div>
+</div>
+<script src="{{ '/js/library.js' | prepend: site.baseurl }}?v=20261129" defer></script>

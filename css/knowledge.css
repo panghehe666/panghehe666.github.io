@@ -1,0 +1,78 @@
+/* ============================================================
+   PHH Blog · 知识库组件样式（library 页 + 文章页笔记工具条）
+   与 phh-theme.less 同一套青色设计语言
+   ============================================================ */
+
+/* ---------- 知识库页 ---------- */
+.kb-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:0 0 16px;}
+.kb-stat{background:#fff;border:1px solid #e3eaee;border-radius:12px;padding:12px 14px;box-shadow:0 1px 2px rgba(16,42,67,.04);}
+.kb-stat b{display:block;font-size:21px;line-height:1.2;color:#0b5666;font-variant-numeric:tabular-nums;}
+.kb-stat span{font-size:12px;color:#84949b;}
+@media (max-width:640px){.kb-stats{grid-template-columns:repeat(2,1fr);}}
+
+.kb-panel{background:#fff;border:1px solid #e3eaee;border-radius:14px;padding:14px 16px;margin-bottom:18px;box-shadow:0 2px 10px rgba(16,42,67,.04);}
+.kb-search{position:relative;}
+.kb-search input{width:100%;box-sizing:border-box;border:1px solid #e3eaee;border-radius:10px;padding:10px 38px 10px 13px;font-size:14px;color:#2b383d;outline:none;background:#fbfdfe;transition:border-color .2s ease, box-shadow .2s ease;}
+.kb-search input:focus{border-color:#9ad6e2;box-shadow:0 0 0 3px rgba(0,133,161,.12);background:#fff;}
+.kb-search .fa{position:absolute;right:13px;top:50%;transform:translateY(-50%);color:#a8b8bf;font-size:13px;}
+
+.kb-toolrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;flex-wrap:wrap;}
+.kb-sort{border:1px solid #e3eaee;background:#fff;border-radius:8px;padding:4px 8px;font-size:12.5px;color:#4c5f68;outline:none;cursor:pointer;}
+.kb-sort:focus{border-color:#9ad6e2;}
+
+.kb-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;}
+.kb-chip{display:inline-flex;align-items:center;border:1px solid #e3eaee;background:#f7fafb;border-radius:999em;padding:3px 12px;font-size:12.5px;color:#4c5f68;cursor:pointer;transition:all .18s ease;user-select:none;line-height:1.9;}
+.kb-chip:hover{border-color:#9ad6e2;color:#0085a1;}
+.kb-chip.on{background:linear-gradient(135deg,#00b3cc,#0085a1);border-color:transparent;color:#fff;box-shadow:0 6px 14px rgba(0,133,161,.28);}
+.kb-chip sup{font-size:10px;opacity:.8;margin-left:4px;}
+
+.kb-sec{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:22px 0 10px;}
+.kb-sec h3{margin:0;font-size:15px;font-weight:700;color:#2b383d;display:flex;align-items:center;gap:8px;}
+.kb-sec h3:before{content:"";width:4px;height:14px;border-radius:2px;background:linear-gradient(180deg,#00b3cc,#0085a1);display:inline-block;}
+.kb-sec .kb-mini{font-size:12px;color:#8b9aa1;}
+
+.kb-list{display:grid;gap:10px;}
+.kb-note{position:relative;background:#fff;border:1px solid #e3eaee;border-radius:12px;padding:14px 16px;transition:border-color .18s ease, box-shadow .18s ease, transform .18s ease;cursor:pointer;}
+.kb-note:hover{border-color:rgba(0,133,161,.4);box-shadow:0 10px 26px rgba(16,42,67,.1);transform:translateY(-2px);}
+.kb-note .t{margin:0 0 6px;padding-right:26px;font-size:15px;font-weight:700;color:#26343a;line-height:1.5;}
+.kb-note .x{margin:0 0 8px;font-size:13px;color:#7d8b91;line-height:1.65;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+.kb-note .m{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:11.5px;color:#94a3aa;}
+.kb-note .tg{background:#eef6f8;color:#0b5666;border-radius:6px;padding:1px 7px;font-size:11.5px;}
+.kb-note .deg{color:#a8b8bf;}
+.kb-star{position:absolute;right:8px;top:8px;width:28px;height:28px;border:none;background:none;border-radius:50%;cursor:pointer;font-size:15px;line-height:1;color:#cfd9de;padding:0;transition:all .18s ease;}
+.kb-star:hover{background:#fff7e6;color:#f5a623;}
+.kb-star.on{color:#f5a623;text-shadow:0 2px 8px rgba(245,166,35,.45);}
+
+.kb-empty{padding:18px;text-align:center;color:#9aa8ae;font-size:13px;border:1px dashed #dfe7ea;border-radius:12px;background:#fbfdfe;}
+.kb-diag{display:flex;flex-wrap:wrap;gap:8px;}
+.kb-diag .kb-chip{cursor:default;}
+.kb-diag .kb-chip.warn{border-color:#f5d9a8;background:#fffbf0;color:#b7791f;}
+
+/* ---------- 文章页 · 笔记工具 ---------- */
+.nt-progress{position:fixed;left:0;top:0;height:3px;width:0;z-index:9999;background:linear-gradient(90deg,#00b3cc,#0085a1);box-shadow:0 0 8px rgba(0,179,204,.55);transition:width .1s linear;pointer-events:none;}
+.nt-bar{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 18px;font-size:12.5px;color:#7d8b91;}
+.nt-bar .nt-item{display:inline-flex;align-items:center;gap:5px;border:1px solid #e3eaee;background:#fff;border-radius:999em;padding:4px 12px;cursor:pointer;transition:all .18s ease;color:#5b6b73;text-decoration:none;font-size:12.5px;line-height:1.9;}
+.nt-bar .nt-item:hover{border-color:#9ad6e2;color:#0085a1;}
+.nt-bar .nt-item.on{background:#fff7e6;border-color:#f5c26b;color:#b7791f;}
+.nt-bar .nt-item .fa{font-size:11px;}
+.nt-bar .nt-time{cursor:default;background:#f7fafb;}
+
+.nt-section{margin:34px 0 8px;padding-top:20px;border-top:1px dashed #e3eaee;}
+.nt-section .nt-title{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700;color:#2b383d;margin:0 0 12px;}
+.nt-section .nt-title:before{content:"";width:4px;height:14px;border-radius:2px;background:linear-gradient(180deg,#00b3cc,#0085a1);display:inline-block;}
+.nt-section .cnt{font-size:11px;font-weight:600;color:#0085a1;background:#eef6f8;border-radius:999em;padding:1px 8px;}
+.nt-links{display:grid;gap:8px;}
+.nt-link{display:block;padding:10px 14px;border:1px solid #e3eaee;border-radius:10px;background:#fff;color:#34444b;font-size:13.5px;text-decoration:none;transition:all .18s ease;}
+.nt-link:hover{border-color:rgba(0,133,161,.45);color:#0085a1;box-shadow:0 6px 16px rgba(16,42,67,.07);}
+.nt-link .meta{display:block;font-size:11.5px;color:#93a2a8;margin-top:2px;}
+.nt-empty{font-size:12.5px;color:#9aa8ae;padding:10px 2px;}
+
+.nt-toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%) translateY(10px);background:rgba(20,32,38,.92);color:#fff;font-size:13px;padding:9px 16px;border-radius:999em;opacity:0;transition:all .25s ease;z-index:10000;pointer-events:none;white-space:nowrap;max-width:80vw;overflow:hidden;text-overflow:ellipsis;}
+.nt-toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+/* 文章正文里的工具块不继承正文链接样式 */
+.post-container .nt-link,.post-container .nt-bar .nt-item{text-decoration:none;border-bottom:0;}
+@media (max-width:640px){
+  .nt-bar{font-size:12px;gap:6px;}
+  .nt-bar .nt-item{padding:3px 10px;}
+}
