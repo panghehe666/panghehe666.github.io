@@ -301,17 +301,19 @@
 
   /* 调试浮层：仅在 ?dbg=1 时显示，用于排查补全不弹的问题 */
   var PE_WIKI_DBG = /[?&]dbg=1/.test(location.search);
-  var dbgEl = null;
+  var dbgEl = null, dbgLines = [];
   function dbg(s) {
     if (!PE_WIKI_DBG) return;
     try {
+      dbgLines.push(String(s));
+      if (dbgLines.length > 16) dbgLines.splice(0, dbgLines.length - 16);
       if (!dbgEl) {
         dbgEl = document.createElement('div');
         dbgEl.id = 'pe-wiki-dbg';
-        dbgEl.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:99999;background:#fffbdd;color:#333;font:12px/1.5 monospace;padding:6px;white-space:pre-wrap;word-break:break-all;';
+        dbgEl.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:99999;background:#fffbdd;color:#333;font:11px/1.45 monospace;padding:6px;white-space:pre-wrap;word-break:break-all;max-height:45vh;overflow:auto;';
         document.body.appendChild(dbgEl);
       }
-      dbgEl.textContent = String(s);
+      dbgEl.textContent = dbgLines.join('\n');
     } catch (e) {}
   }
 
@@ -382,11 +384,11 @@
   function wikiRender() {
     var el = wikiPop();
     el.innerHTML = '<div class="pe-wiki-hd">插入 [[文章标题]]' + (wikiQ ? ' · 匹配「' + esc(wikiQ) + '」' : '') + '</div>' +
-      wikiItems.map(function (p, i) {
+      (wikiItems.length ? wikiItems.map(function (p, i) {
         return '<div class="pe-wiki-item' + (i === wikiSel ? ' on' : '') + '" data-i="' + i + '">' +
           '<span class="pe-wiki-tt">' + esc(p.t) + '</span>' +
           '<span class="pe-wiki-dt">' + esc(p.d || '') + '</span></div>';
-      }).join('');
+      }).join('') : '<div class="pe-wiki-item" style="cursor:default"><span class="pe-wiki-tt" style="color:#9aa5b1">没有匹配的笔记，换个关键词试试</span></div>');
     el.classList.add('on');
     var rect = null;
     try { rect = wikiCaret().rect; } catch (e) {}
@@ -423,7 +425,6 @@
         return p.t.toLowerCase().indexOf(q) > -1 || p.u.toLowerCase().indexOf(q) > -1;
       }).slice(0, 8);
       dbg('update: q=' + JSON.stringify(hit2.q) + ' wiki=' + arr.length + ' items=' + items.length);
-      if (!items.length) { wikiClose(); return; }
       wikiItems = items;
       wikiSel = 0;
       wikiQ = hit2.q;
