@@ -1,6 +1,5 @@
 /* ============================================================
    PHH Blog · 文章页笔记工具
-   - 顶部阅读进度条
    - 工具条：约 X 分钟 · 收藏 · 分享 · 复制链接
    - 文末「引用本文的小笔记」（反向链接，来自 /graph.json）
    - 文末「相关笔记」（同标签推荐）
@@ -38,20 +37,6 @@
     var m = String(d || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
     return m ? m[1] + '.' + m[2] + '.' + m[3] : String(d || '');
   }
-
-  /* ---------- 进度条 ---------- */
-  var bar = document.createElement('div');
-  bar.className = 'nt-progress';
-  document.body.appendChild(bar);
-  function updBar() {
-    var de = document.documentElement;
-    var max = de.scrollHeight - de.clientHeight;
-    var p = max > 0 ? (de.scrollTop || document.body.scrollTop) / max : 0;
-    bar.style.width = Math.min(1, Math.max(0, p)) * 100 + '%';
-  }
-  window.addEventListener('scroll', updBar, { passive: true });
-  window.addEventListener('resize', updBar);
-  updBar();
 
   /* ---------- toast ---------- */
   var toast = document.createElement('div');

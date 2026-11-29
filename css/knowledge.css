@@ -49,7 +49,6 @@
 .kb-diag .kb-chip.warn{border-color:#f5d9a8;background:#fffbf0;color:#b7791f;}
 
 /* ---------- 文章页 · 笔记工具 ---------- */
-.nt-progress{position:fixed;left:0;top:0;height:3px;width:0;z-index:9999;background:linear-gradient(90deg,#00b3cc,#0085a1);box-shadow:0 0 8px rgba(0,179,204,.55);transition:width .1s linear;pointer-events:none;}
 .nt-bar{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 18px;font-size:12.5px;color:#7d8b91;}
 .nt-bar .nt-item{display:inline-flex;align-items:center;gap:5px;border:1px solid #e3eaee;background:#fff;border-radius:999em;padding:4px 12px;cursor:pointer;transition:all .18s ease;color:#5b6b73;text-decoration:none;font-size:12.5px;line-height:1.9;}
 .nt-bar .nt-item:hover{border-color:#9ad6e2;color:#0085a1;}
