@@ -297,7 +297,7 @@
   var WIKI = null, wikiEl = null, wikiItems = [], wikiSel = 0, wikiQ = '', wikiTimer = null, wikiBound = false;
 
   function loadWiki() {
-    if (WIKI) return Promise.resolve(WIKI);
+    if (WIKI && WIKI.length) return Promise.resolve(WIKI);
     return fetch('/graph.json?v=' + Date.now()).then(function (r) { return r.json(); }).then(function (d) {
       WIKI = (d.posts || []).map(function (p) {
         return { t: p.t || '', u: p.u || '', d: p.d || '' };
@@ -308,10 +308,15 @@
 
   function wikiHost() {
     var box = $('pe-editor');
-    return box ? box.querySelector('[contenteditable="true"]') : null;
+    if (!box) return null;
+    return box.querySelector('.vditor-reset[contenteditable="true"]') ||
+           box.querySelector('.vditor-ir [contenteditable="true"]') ||
+           box.querySelector('[contenteditable="true"]');
   }
 
-  /* Vditor IR 的光标可能挂在元素上,用 Range 取「光标前的全文」,兼容两种情况 */
+  /* Vditor IR 的光标可能挂在元素上,用 Range 取「光标前的全文」,兼容两种情况。
+     注意:Vditor 会在光标处放零宽空格(\u200b)/<wbr> 做锚点,先清洗零宽字符与末尾换行
+     再匹配 [[ ,否则会匹配失败导致补全弹窗不出现 */
   function wikiCaret() {
     var host = wikiHost();
     if (!host) return null;
@@ -326,12 +331,17 @@
       pre.selectNodeContents(host);
       pre.setEnd(node, r.startOffset);
     } catch (e) { return null; }
-    var txt = pre.toString();
-    var m = txt.match(/\[\[([^\[\]\n]{0,40})$/);
+    var raw = pre.toString();
+    /* 清洗零宽字符与末尾换行后取查询串 */
+    var txt = raw.replace(/[\u200b\ufeff\u200c\u200d\u00a0]/g, '').replace(/[\r\n]+$/, '');
+    var m = txt.match(/\[\[([^\[\]\n]{0,80})$/);
     if (!m) return null;
+    /* 用原始串定位 [[ 起点,插入替换时按此偏移选文本 */
+    var rawStart = raw.lastIndexOf('[[');
+    if (rawStart < 0) rawStart = 0;
     var rect = null;
     try { rect = r.getBoundingClientRect(); } catch (e) {}
-    return { host: host, range: r, text: txt, q: m[1], len: m[0].length, rect: rect };
+    return { host: host, range: r, text: raw, q: m[1], start: rawStart, rect: rect };
   }
 
   function wikiPop() {
@@ -422,7 +432,7 @@
     var hit = wikiCaret();
     if (!p || !hit) { wikiClose(); return; }
     var text = '[[' + p.t + ']]';
-    var start = posAt(hit.host, hit.text.length - hit.len);
+    var start = posAt(hit.host, hit.start);
     var ok = false;
     /* 1) 选中要替换的 [[查询,尝试原生插入 */
     if (start) {
