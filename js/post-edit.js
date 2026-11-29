@@ -296,6 +296,22 @@
   /* ---------------- [[ 双链自动补全(Obsidian 风格) ---------------- */
   var WIKI = null, wikiEl = null, wikiItems = [], wikiSel = 0, wikiQ = '', wikiTimer = null, wikiBound = false;
 
+  /* 调试浮层：仅在 ?dbg=1 时显示，用于排查补全不弹的问题 */
+  var PE_WIKI_DBG = /[?&]dbg=1/.test(location.search);
+  var dbgEl = null;
+  function dbg(s) {
+    if (!PE_WIKI_DBG) return;
+    try {
+      if (!dbgEl) {
+        dbgEl = document.createElement('div');
+        dbgEl.id = 'pe-wiki-dbg';
+        dbgEl.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:99999;background:#fffbdd;color:#333;font:12px/1.5 monospace;padding:6px;white-space:pre-wrap;word-break:break-all;';
+        document.body.appendChild(dbgEl);
+      }
+      dbgEl.textContent = String(s);
+    } catch (e) {}
+  }
+
   function loadWiki() {
     if (WIKI && WIKI.length) return Promise.resolve(WIKI);
     return fetch('/graph.json?v=' + Date.now()).then(function (r) { return r.json(); }).then(function (d) {
@@ -341,6 +357,8 @@
     if (rawStart < 0) rawStart = 0;
     var rect = null;
     try { rect = r.getBoundingClientRect(); } catch (e) {}
+    dbg('caret: collapsed=' + r.collapsed + ' node=' + r.startContainer.nodeName + ' off=' + r.startOffset +
+        '\nraw=' + JSON.stringify(raw) + '\ntxt=' + JSON.stringify(txt) + '\nm=' + JSON.stringify(m[1]));
     return { host: host, range: r, text: raw, q: m[1], start: rawStart, rect: rect };
   }
 
@@ -390,7 +408,7 @@
   function wikiUpdate() {
     if (st.fallback) { wikiClose(); return; }
     var hit = wikiCaret();
-    if (!hit) { wikiClose(); return; }
+    if (!hit) { wikiClose(); dbg('update: 未检测到 [['); return; }
     wikiQ = hit.q;
     loadWiki().then(function (arr) {
       var hit2 = wikiCaret();
@@ -400,6 +418,7 @@
         if (!q) return true;
         return p.t.toLowerCase().indexOf(q) > -1 || p.u.toLowerCase().indexOf(q) > -1;
       }).slice(0, 8);
+      dbg('update: q=' + JSON.stringify(hit2.q) + ' wiki=' + arr.length + ' items=' + items.length);
       if (!items.length) { wikiClose(); return; }
       wikiItems = items;
       wikiSel = 0;
