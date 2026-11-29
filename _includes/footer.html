@@ -82,7 +82,8 @@
 <script>
     async('{{ "/js/jquery.tagcloud.js" | prepend: site.baseurl }}', function () {
         $.fn.tagcloud.defaults = {
-            color: { start: '#6cc5d6', end: '#00586b' },
+            size: { start: 13, end: 15, unit: 'px' },
+            color: { start: '#e0f4f8', end: '#7fd3e2' },
         };
         $('#tag_cloud a').tagcloud();
     })
