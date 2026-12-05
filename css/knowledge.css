@@ -126,9 +126,9 @@
 /* 右侧竖向 / 底部横向滚动条 */
 .og-sbar{position:absolute;z-index:9;background:rgba(255,255,255,.05);border-radius:999em;display:none;}
 .og-sbar.on{display:block;}
-.og-sbar-v{right:8px;top:10px;bottom:10px;width:8px;}
-.og-sbar-h{left:10px;right:10px;bottom:8px;height:8px;}
-.og-sthumb{position:absolute;background:rgba(255,255,255,.26);border-radius:999em;cursor:pointer;transition:background .15s ease;}
-.og-sthumb:hover{background:rgba(255,255,255,.45);}
+.og-sbar-v{right:8px;top:10px;bottom:10px;width:9px;}
+.og-sbar-h{left:10px;right:10px;bottom:8px;height:9px;}
+.og-sthumb{position:absolute;background:rgba(255,255,255,.32);border-radius:999em;cursor:pointer;transition:background .15s ease;}
+.og-sthumb:hover{background:rgba(255,255,255,.5);}
 .og-sbar-v .og-sthumb{left:0;right:0;height:40px;top:0;}
 .og-sbar-h .og-sthumb{top:0;bottom:0;width:40px;left:0;}
