@@ -53,24 +53,11 @@ header-img: "img/bg-little-universe.jpg"
     <div class="kb-view" id="kb-view-graph" style="display:none">
       <div class="og-pane" id="og-pane">
         <canvas id="og-cv"></canvas>
-        <button type="button" class="og-btn og-search" id="og-search" aria-label="在图中搜索">
+        <button type="button" class="og-search" id="og-search" aria-label="在图中搜索">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
         </button>
         <input class="og-q" id="og-q" type="search" placeholder="按标题搜索，回车定位" autocomplete="off" spellcheck="false">
-        <button type="button" class="og-btn og-center" id="og-center" aria-label="居中">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="6.5"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
-        </button>
-        <div class="og-zoom">
-          <button type="button" class="og-btn" id="og-zoomin" aria-label="放大">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-          </button>
-          <button type="button" class="og-btn" id="og-zoomout" aria-label="缩小">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"/></svg>
-          </button>
-        </div>
-        <div class="og-sbar og-sbar-v" id="og-sbar-v"><div class="og-sthumb" id="og-sthumb-v"></div></div>
-        <div class="og-sbar og-sbar-h" id="og-sbar-h"><div class="og-sthumb" id="og-sthumb-h"></div></div>
-        <div class="og-tip" id="og-tip"></div>
+        <div class="g-info" id="g-info">悬浮或点击节点查看详情；拖动节点；拖拽空白移动画布；双击居中。</div>
       </div>
     </div>
   </div>
@@ -86,29 +73,20 @@ window.__phhGraphBoot = function () {
   var pane = document.getElementById('og-pane');
   var cv = document.getElementById('og-cv');
   if (!pane || !cv) return;
-  var tip = document.getElementById('og-tip');
+  var info = document.getElementById('g-info');
   var qIn = document.getElementById('og-q');
   var ctx = cv.getContext('2d');
-  var W = 0, H = 0, dpr = 1, zoom = 1, ax = 0, ay = 0, alpha = 1;
-  var ZOOM0 = 1;
+  var W = 0, H = 0, dpr = 1, ax = 0, ay = 0, alpha = 1;
   var nodes = [], links = [], hover = null, drag = null, panning = false;
   var moved = 0, lastX = 0, lastY = 0, downNode = null, searchQ = '';
-  var pts = {}, pDist = 0, cam = null;
-  var dragVX = 0, dragVY = 0, dragTX = 0, dragTY = 0, dragT = 0;
-  var NODE_COL = '#8b7cf6', EDGE_COL = 'rgba(148,155,170,.42)', EDGE_HL = '#8b7cf6', BG = '#10131c';
+  var NODE_COL = '#8b7cf6', BG = '#10131c';
 
-  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
-  function ease(t) { return 1 - Math.pow(1 - t, 3); }
   function esc(s) {
     return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
   function shortLabel(s) {
     s = String(s || '');
-    return s.length > 16 ? s.slice(0, 16) + '…' : s;
-  }
-  function graphVisible() {
-    var v = document.getElementById('kb-view-graph');
-    return !!v && v.style.display !== 'none';
+    return s.length > 12 ? s.slice(0, 12) + '…' : s;
   }
 
   function setup() {
@@ -134,34 +112,28 @@ window.__phhGraphBoot = function () {
     for (var r = 0; r < refs.length; r++) {
       var a = refs[r][0], b = refs[r][1];
       if (a >= 0 && b >= 0 && a < posts.length && b < posts.length && a !== b) {
-        links.push({ s: a, t: b, av: 1, tav: 0.5 });
+        links.push({ s: a, t: b });
         deg[a]++; deg[b]++;
       }
     }
     for (var p = 0; p < posts.length; p++) {
-      nodes.push({ id: p, t: posts[p].t, u: posts[p].u, d: posts[p].d, deg: deg[p] || 0,
-        x: 0, y: 0, vx: 0, vy: 0, fx: 0, fy: 0, av: 1, tav: 1 });
+      nodes.push({ id: p, t: posts[p].t, u: posts[p].u, d: posts[p].d, g: posts[p].g || [], deg: deg[p] || 0,
+        x: 0, y: 0, vx: 0, vy: 0, fx: 0, fy: 0 });
     }
-    var cx0 = W / 2, cy0 = H / 2, R0 = Math.min(W, H) * 0.30;
+    var cx0 = W / 2, cy0 = H / 2, R0 = Math.min(W, H) * 0.34;
     for (var q = 0; q < nodes.length; q++) {
       var ang = q / Math.max(1, nodes.length) * Math.PI * 2;
       nodes[q].x = cx0 + Math.cos(ang) * R0 + (Math.random() - 0.5) * 40;
       nodes[q].y = cy0 + Math.sin(ang) * R0 + (Math.random() - 0.5) * 40;
     }
     alpha = 1;
-    setup();
-    updateScrollbars();
     requestAnimationFrame(loop);
   }
 
   fetch('{{ site.baseurl }}/graph.json?v={{ site.time | date: "%s" }}')
     .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
     .then(build)
-    .catch(function () {});
-
-  function tweenCam(x1, y1, z1, ms) {
-    cam = { t0: performance.now(), x0: ax, y0: ay, z0: zoom, x1: x1, y1: y1, z1: clamp(z1, 0.25, 4), ms: ms || 280 };
-  }
+    .catch(function () { info.innerHTML = '<b>链图数据加载失败</b>，稍后刷新试试。'; });
 
   function step() {
     var i, j, n;
@@ -172,7 +144,7 @@ window.__phhGraphBoot = function () {
         var b = nodes[j];
         var dx = a.x - b.x, dy = a.y - b.y;
         var d2 = dx * dx + dy * dy; if (d2 < 1) d2 = 1;
-        var f = 2600 / d2 * alpha; if (f > 3.2) f = 3.2;
+        var f = 2600 / d2 * alpha; if (f > 4) f = 4;
         var d = Math.sqrt(d2), ux = dx / d, uy = dy / d;
         a.fx += ux * f; a.fy += uy * f;
         b.fx -= ux * f; b.fy -= uy * f;
@@ -182,42 +154,26 @@ window.__phhGraphBoot = function () {
       var l = links[i], sa = nodes[l.s], ta = nodes[l.t];
       var dx = ta.x - sa.x, dy = ta.y - sa.y;
       var d = Math.sqrt(dx * dx + dy * dy) || 1;
-      var f = (d - 90) * 0.022 * alpha;
+      var f = (d - 120) * 0.02 * alpha;
       sa.fx += dx / d * f; sa.fy += dy / d * f;
       ta.fx -= dx / d * f; ta.fy -= dy / d * f;
     }
     for (i = 0; i < nodes.length; i++) {
       n = nodes[i];
-      n.fx += (W / 2 - n.x) * 0.0035 * alpha;
-      n.fy += (H / 2 - n.y) * 0.0035 * alpha;
+      n.fx += (W / 2 - n.x) * 0.0018 * alpha;
+      n.fy += (H / 2 - n.y) * 0.0018 * alpha;
       if (n === drag) { n.vx = 0; n.vy = 0; continue; }
-      n.vx = (n.vx + n.fx) * 0.85;
-      n.vy = (n.vy + n.fy) * 0.85;
+      n.vx = (n.vx + n.fx) * 0.82;
+      n.vy = (n.vy + n.fy) * 0.82;
       n.x += n.vx; n.y += n.vy;
-      var wx0 = -ax / zoom + 16, wx1 = (W - ax) / zoom - 16;
-      var wy0 = -ay / zoom + 16, wy1 = (H - ay) / zoom - 16;
-      if (n.x < wx0) n.x = wx0; else if (n.x > wx1) n.x = wx1;
-      if (n.y < wy0) n.y = wy0; else if (n.y > wy1) n.y = wy1;
-      /* 显隐平滑过渡 */
-      n.av += (n.tav - n.av) * 0.12;
+      if (n.x < 20) n.x = 20; else if (n.x > W - 20) n.x = W - 20;
+      if (n.y < 20) n.y = 20; else if (n.y > H - 20) n.y = H - 20;
     }
-    for (i = 0; i < links.length; i++) links[i].av += (links[i].tav - links[i].av) * 0.12;
     alpha *= 0.992;
-    if (alpha < 0.01) alpha = 0;
-    /* 相机缓动 */
-    if (cam) {
-      var el = (performance.now() - cam.t0) / cam.ms;
-      if (el >= 1) { ax = cam.x1; ay = cam.y1; zoom = cam.z1; cam = null; clampCam(); }
-      else {
-        var k = ease(el);
-        ax = cam.x0 + (cam.x1 - cam.x0) * k;
-        ay = cam.y0 + (cam.y1 - cam.y0) * k;
-        zoom = cam.z0 + (cam.z1 - cam.z0) * k;
-      }
-    }
+    if (alpha < 0.012) alpha = 0.012;
   }
 
-  function rOf(n) { return 5 + Math.min(n.deg, 14) * 0.5; }
+  function rOf(n) { return 8.5 + Math.min(n.deg, 10) * 1.6; }
 
   function linked(a, b) {
     for (var i = 0; i < links.length; i++) {
@@ -227,39 +183,23 @@ window.__phhGraphBoot = function () {
     return false;
   }
 
-  function computeTargets() {
-    var searching = !!searchQ;
-    var match = {};
-    if (searching) {
-      nodes.forEach(function (n) { if (n.t.toLowerCase().indexOf(searchQ) >= 0) match[n.id] = true; });
-    }
-    nodes.forEach(function (n) {
-      var isH = hover === n;
-      var con = hover && linked(hover, n);
-      n.tav = searching ? (match[n.id] ? 1 : 0.05) : hover ? (isH || con ? 1 : 0.08) : 1;
-    });
-    links.forEach(function (l) {
-      var hl = hover === nodes[l.s] || hover === nodes[l.t];
-      var on = hl || (searching && match[nodes[l.s].id] && match[nodes[l.t].id]);
-      l.tav = hover ? (hl ? 0.85 : 0.04) : searching ? (on ? 0.75 : 0.03) : 0.5;
-    });
-  }
-
   function render() {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = BG;
     ctx.fillRect(0, 0, W, H);
     ctx.save();
     ctx.translate(ax, ay);
-    ctx.scale(zoom, zoom);
-    computeTargets();
+    var searching = !!searchQ;
+    var match = {};
+    if (searching) nodes.forEach(function (n) { if (n.t.toLowerCase().indexOf(searchQ) >= 0) match[n.id] = true; });
     var i;
     for (i = 0; i < links.length; i++) {
       var l = links[i], sa = nodes[l.s], ta = nodes[l.t];
       var hl = hover === sa || hover === ta;
-      ctx.globalAlpha = l.av;
-      ctx.strokeStyle = hl ? EDGE_HL : EDGE_COL;
-      ctx.lineWidth = hl ? 1.4 : 1;
+      var on = hl || (searching && match[sa.id] && match[ta.id]);
+      ctx.globalAlpha = hover ? (hl ? 0.9 : 0.05) : searching ? (on ? 0.7 : 0.05) : 0.5;
+      ctx.strokeStyle = NODE_COL;
+      ctx.lineWidth = hl ? 1.8 : 1.6;
       ctx.beginPath();
       ctx.moveTo(sa.x, sa.y);
       ctx.lineTo(ta.x, ta.y);
@@ -267,25 +207,28 @@ window.__phhGraphBoot = function () {
     }
     for (i = 0; i < nodes.length; i++) {
       var n = nodes[i];
-      ctx.globalAlpha = n.av;
+      var isH = hover === n;
+      var con = hover && linked(hover, n);
+      var dim = hover ? (!isH && !con) : (searching && !match[n.id]);
+      var r = rOf(n);
+      ctx.globalAlpha = dim ? 0.14 : 1;
       ctx.beginPath();
-      ctx.arc(n.x, n.y, rOf(n), 0, Math.PI * 2);
+      ctx.arc(n.x, n.y, r, 0, Math.PI * 2);
       ctx.fillStyle = NODE_COL;
       ctx.fill();
-    }
-    /* 节点标题 */
-    ctx.font = '11px -apple-system,"Segoe UI","PingFang SC",sans-serif';
-    ctx.textAlign = 'center';
-    for (i = 0; i < nodes.length; i++) {
-      var n2 = nodes[i];
-      if (n2.av < 0.05) continue;
-      ctx.globalAlpha = n2.av * (hover === n2 ? 1 : 0.88);
-      ctx.fillStyle = '#c9d1de';
-      ctx.fillText(shortLabel(n2.t), n2.x, n2.y + rOf(n2) + 14);
+      ctx.globalAlpha = dim ? 0.1 : 1;
+      ctx.strokeStyle = 'rgba(255,255,255,.8)';
+      ctx.lineWidth = isH ? 2 : 1;
+      ctx.stroke();
+      /* 标题在节点上方 */
+      ctx.globalAlpha = dim ? 0.1 : (isH ? 1 : 0.9);
+      ctx.fillStyle = '#e7ecf3';
+      ctx.font = '11px -apple-system,"Segoe UI","PingFang SC",sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(shortLabel(n.t), n.x, n.y - r - 6);
     }
     ctx.globalAlpha = 1;
     ctx.restore();
-    updateScrollbars();
   }
 
   function loop() {
@@ -295,138 +238,72 @@ window.__phhGraphBoot = function () {
 
   function toWorld(e) {
     var rect = cv.getBoundingClientRect();
-    return { x: (e.clientX - rect.left - ax) / zoom, y: (e.clientY - rect.top - ay) / zoom };
+    return { x: e.clientX - rect.left - ax, y: e.clientY - rect.top - ay };
   }
   function hitNode(x, y) {
     for (var i = nodes.length - 1; i >= 0; i--) {
-      var n = nodes[i], r = rOf(n) + 8;
+      var n = nodes[i], r = rOf(n) + 7;
       var dx = x - n.x, dy = y - n.y;
       if (dx * dx + dy * dy <= r * r) return n;
-      /* 标题文字区域也可命中拖动 */
-      var lw = shortLabel(n.t).length * 6.2 + 16;
-      if (Math.abs(dx) <= lw / 2 && dy >= -r - 4 && dy <= r + 20) return n;
     }
     return null;
   }
-
-  function showTip(e, n) {
-    if (!n) { tip.classList.remove('on'); return; }
-    tip.innerHTML = '<div class="t">' + esc(n.t) + '</div>' +
-      '<div class="m">' + n.deg + ' 条链接' + (n.d ? ' · ' + esc(n.d) : '') + '</div>';
-    tip.classList.add('on');
-    var rect = pane.getBoundingClientRect();
-    var tw = tip.offsetWidth, th = tip.offsetHeight;
-    var x = e.clientX - rect.left + 14;
-    var y = e.clientY - rect.top + 16;
-    if (x + tw > rect.width - 6) x = e.clientX - rect.left - tw - 10;
-    if (y + th > rect.height - 6) y = e.clientY - rect.top - th - 10;
-    tip.style.left = Math.max(6, x) + 'px';
-    tip.style.top = Math.max(6, y) + 'px';
-  }
-
-  function zoomAt(f, cx, cy) {
-    cam = null;
-    var nz = clamp(zoom * f, 0.25, 4);
-    var k = nz / zoom;
-    ax = cx - (cx - ax) * k;
-    ay = cy - (cy - ay) * k;
-    zoom = nz;
-    clampCam();
-  }
-
-  /* 以屏幕中心为锚点缩放(按钮/键盘用),避免放大后节点漂出视野 */
-  function zoomTo(f) {
-    var z1 = clamp(zoom * f, 0.25, 4);
-    var k = z1 / zoom;
-    var cx = W / 2, cy = H / 2;
-    tweenCam(cx - (cx - ax) * k, cy - (cy - ay) * k, z1);
+  function showInfo(n) {
+    if (!n) {
+      info.innerHTML = '悬浮或点击节点查看详情；拖动节点；拖拽空白移动画布；双击居中。';
+      return;
+    }
+    var tags = (n.g || []).map(function (t) { return esc(t); }).join(' · ');
+    info.innerHTML = '<b>' + esc(n.t) + '</b>' +
+      (n.d ? ' · ' + esc(n.d) : '') +
+      (tags ? ' · ' + tags : '') +
+      '<a class="go" href="' + esc(n.u) + '" target="_blank" rel="noopener">打开 →</a>';
   }
 
   cv.addEventListener('pointerdown', function (e) {
-    cam = null;
     var p = toWorld(e);
     lastX = p.x; lastY = p.y; moved = 0;
     var n = hitNode(p.x, p.y);
     if (n) {
       downNode = n; drag = n;
       n.vx = 0; n.vy = 0;
-      dragVX = 0; dragVY = 0;
-      dragT = e.timeStamp; dragTX = p.x; dragTY = p.y;
       alpha = Math.max(alpha, 0.4);
+      if (cv.setPointerCapture) cv.setPointerCapture(e.pointerId);
     } else {
       panning = true;
+      if (cv.setPointerCapture) cv.setPointerCapture(e.pointerId);
     }
-    pts[e.pointerId] = e;
-    if (cv.setPointerCapture) cv.setPointerCapture(e.pointerId);
     cv.classList.add('drag');
   });
   cv.addEventListener('pointermove', function (e) {
     var p = toWorld(e);
-    if (Object.keys(pts).length >= 2) {
-      pts[e.pointerId] = e;
-      var ids = Object.keys(pts);
-      var a = pts[ids[0]], b = pts[ids[1]];
-      var rect = cv.getBoundingClientRect();
-      var dNow = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
-      if (dNow > 0 && pDist > 0) {
-        var mx = (a.clientX + b.clientX) / 2 - rect.left;
-        var my = (a.clientY + b.clientY) / 2 - rect.top;
-        zoomAt(dNow / pDist, mx, my);
-      }
-      pDist = dNow;
-      return;
-    }
     moved += Math.abs(p.x - lastX) + Math.abs(p.y - lastY);
     if (drag) {
-      var dt = e.timeStamp - dragT;
-      if (dt > 0) { dragVX = (p.x - dragTX) / dt * 16; dragVY = (p.y - dragTY) / dt * 16; }
-      dragT = e.timeStamp; dragTX = p.x; dragTY = p.y;
       drag.x = p.x; drag.y = p.y;
       alpha = Math.max(alpha, 0.3);
       lastX = p.x; lastY = p.y;
     } else if (panning) {
-      var rect2 = cv.getBoundingClientRect();
-      ax = e.clientX - rect2.left - p.x * zoom;
-      ay = e.clientY - rect2.top - p.y * zoom;
-      clampCam();
+      ax += p.x - lastX; ay += p.y - lastY;
+      lastX = p.x; lastY = p.y;
     } else {
       var n = hitNode(p.x, p.y);
-      if (n !== hover) { hover = n; }
-      showTip(e, n);
-      cv.style.cursor = n ? 'pointer' : 'grab';
+      if (n !== hover) { hover = n; showInfo(n); }
     }
   });
-  cv.addEventListener('pointerup', function (e) {
-    delete pts[e.pointerId];
-    if (Object.keys(pts).length < 2) pDist = 0;
+  cv.addEventListener('pointerup', function () {
     if (drag) {
       var n = hitNode(lastX, lastY);
       if (n === downNode && moved < 8 && n.u) window.open(n.u, '_blank');
-      else if (downNode) {
-        downNode.vx = clamp(dragVX, -8, 8);
-        downNode.vy = clamp(dragVY, -8, 8);
-        alpha = Math.max(alpha, 0.5);
-      }
       drag = null; downNode = null;
     }
     panning = false;
-    if (Object.keys(pts).length < 2) cv.classList.remove('drag');
+    cv.classList.remove('drag');
   });
-  cv.addEventListener('pointercancel', function (e) {
-    delete pts[e.pointerId];
-    if (Object.keys(pts).length < 2) pDist = 0;
-    drag = null; panning = false;
-    if (Object.keys(pts).length < 2) cv.classList.remove('drag');
-  });
-  cv.addEventListener('pointerleave', function () {
-    if (!drag) { hover = null; tip.classList.remove('on'); }
-  });
-  cv.addEventListener('wheel', function (e) {
-    e.preventDefault();
-    var rect = cv.getBoundingClientRect();
-    zoomAt(e.deltaY < 0 ? 1.18 : 1 / 1.18, e.clientX - rect.left, e.clientY - rect.top);
-  }, { passive: false });
+  cv.addEventListener('pointercancel', function () { drag = null; panning = false; cv.classList.remove('drag'); });
+  cv.addEventListener('pointerleave', function () { if (!drag) { hover = null; showInfo(null); } });
+  cv.addEventListener('dblclick', function () { ax = 0; ay = 0; });
 
+  /* 搜索框:过滤高亮,回车定位 */
   document.getElementById('og-search').addEventListener('click', function () {
     qIn.classList.add('on');
     qIn.focus();
@@ -438,7 +315,8 @@ window.__phhGraphBoot = function () {
     if (e.key === 'Enter' && searchQ) {
       for (var i = 0; i < nodes.length; i++) {
         if (nodes[i].t.toLowerCase().indexOf(searchQ) >= 0) {
-          tweenCam(W / 2 - nodes[i].x * zoom, H / 2 - nodes[i].y * zoom, zoom);
+          ax = W / 2 - nodes[i].x;
+          ay = H / 2 - nodes[i].y;
           break;
         }
       }
@@ -450,136 +328,6 @@ window.__phhGraphBoot = function () {
   qIn.addEventListener('blur', function () {
     qIn.classList.remove('on');
     searchQ = '';
-  });
-  document.getElementById('og-center').addEventListener('click', function () {
-    tweenCam(0, 0, ZOOM0);
-  });
-
-  /* 滚动条:右侧竖向 / 底部横向,拖动 thumb 平移视图 */
-  var sbarV = document.getElementById('og-sbar-v'), sbThumbV = document.getElementById('og-sthumb-v');
-  var sbarH = document.getElementById('og-sbar-h'), sbThumbH = document.getElementById('og-sthumb-h');
-  var sbBounds = null, sbDrag = null;
-
-  function contentBounds() {
-    if (!nodes.length) return null;
-    var M = 90, x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
-    nodes.forEach(function (n) {
-      var r = rOf(n) + 30;
-      if (n.x - r < x0) x0 = n.x - r;
-      if (n.x + r > x1) x1 = n.x + r;
-      if (n.y - r < y0) y0 = n.y - r;
-      if (n.y + r > y1) y1 = n.y + r;
-    });
-    return { x0: x0 - M, x1: x1 + M, y0: y0 - M, y1: y1 + M };
-  }
-
-  function clampCam() {
-    var cb = contentBounds();
-    if (!cb) return;
-    var vw = W / zoom, vh = H / zoom;
-    var wl = -ax / zoom, wt = -ay / zoom;
-    wl = (cb.x1 - cb.x0 < vw) ? (cb.x0 + cb.x1) / 2 - vw / 2 : Math.max(cb.x0, Math.min(wl, cb.x1 - vw));
-    wt = (cb.y1 - cb.y0 < vh) ? (cb.y0 + cb.y1) / 2 - vh / 2 : Math.max(cb.y0, Math.min(wt, cb.y1 - vh));
-    ax = -wl * zoom;
-    ay = -wt * zoom;
-  }
-
-  function updateScrollbars() {
-    var cb = contentBounds();
-    sbBounds = cb;
-    if (!cb) { sbarV.classList.remove('on'); sbarH.classList.remove('on'); return; }
-    var vw = W / zoom, vh = H / zoom;
-    var wl = -ax / zoom, wt = -ay / zoom;
-    sbarH.classList.add('on');
-    sbarV.classList.add('on');
-    var rangeX = cb.x1 - cb.x0, rangeY = cb.y1 - cb.y0;
-    var trackW = sbarH.clientWidth, trackH = sbarV.clientHeight;
-    var twH = rangeX > vw + 1 ? Math.max(36, trackW * vw / rangeX) : trackW;
-    var posH = rangeX > vw + 1 ? (wl - cb.x0) / (rangeX - vw) * (trackW - twH) : 0;
-    sbThumbH.style.width = twH + 'px';
-    sbThumbH.style.transform = 'translateX(' + clamp(posH, 0, Math.max(0, trackW - twH)) + 'px)';
-    var thV = rangeY > vh + 1 ? Math.max(36, trackH * vh / rangeY) : trackH;
-    var posV = rangeY > vh + 1 ? (wt - cb.y0) / (rangeY - vh) * (trackH - thV) : 0;
-    sbThumbV.style.height = thV + 'px';
-    sbThumbV.style.transform = 'translateY(' + clamp(posV, 0, Math.max(0, trackH - thV)) + 'px)';
-  }
-
-  function bindThumb(el, kind) {
-    el.addEventListener('pointerdown', function (e) {
-      e.preventDefault();
-      sbDrag = { kind: kind };
-      if (el.setPointerCapture) el.setPointerCapture(e.pointerId);
-    });
-    el.addEventListener('pointermove', function (e) {
-      if (!sbDrag || sbDrag.kind !== kind) return;
-      var cb = sbBounds;
-      if (!cb) return;
-      if (kind === 'h') {
-        var tw = sbThumbH.offsetWidth || 0;
-        var track = sbarH.getBoundingClientRect();
-        var usable = track.width - tw;
-        if (usable <= 0) return;
-        var p0 = clamp(e.clientX - track.left - tw / 2, 0, usable);
-        var wl = cb.x0 + (p0 / usable) * (cb.x1 - cb.x0 - W / zoom);
-        ax = -wl * zoom;
-      } else {
-        var th = sbThumbV.offsetHeight || 0;
-        var track2 = sbarV.getBoundingClientRect();
-        var usable2 = track2.height - th;
-        if (usable2 <= 0) return;
-        var p2 = clamp(e.clientY - track2.top - th / 2, 0, usable2);
-        var wt = cb.y0 + (p2 / usable2) * (cb.y1 - cb.y0 - H / zoom);
-        ay = -wt * zoom;
-      }
-      clampCam();
-    });
-    el.addEventListener('pointerup', function () { sbDrag = null; });
-    el.addEventListener('pointercancel', function () { sbDrag = null; });
-  }
-  bindThumb(sbThumbH, 'h');
-  bindThumb(sbThumbV, 'v');
-
-  /* 点击轨道直接跳到对应位置 */
-  function bindTrack(el, kind) {
-    el.addEventListener('pointerdown', function (e) {
-      if (e.target !== el) return;
-      var cb = sbBounds;
-      if (!cb) return;
-      var rect = el.getBoundingClientRect();
-      if (kind === 'h') {
-        var wl = cb.x0 + ((e.clientX - rect.left) / Math.max(1, rect.width)) * (cb.x1 - cb.x0) - (W / zoom) / 2;
-        ax = -wl * zoom;
-      } else {
-        var wt = cb.y0 + ((e.clientY - rect.top) / Math.max(1, rect.height)) * (cb.y1 - cb.y0) - (H / zoom) / 2;
-        ay = -wt * zoom;
-      }
-      clampCam();
-    });
-  }
-  bindTrack(sbarH, 'h');
-  bindTrack(sbarV, 'v');
-
-  /* 双击空白处回到默认视角(参考旧版交互) */
-  cv.addEventListener('dblclick', function () {
-    tweenCam(0, 0, ZOOM0);
-  });
-  document.getElementById('og-zoomin').addEventListener('click', function () {
-    zoomTo(1.35);
-  });
-  document.getElementById('og-zoomout').addEventListener('click', function () {
-    zoomTo(1 / 1.35);
-  });
-
-  /* 键盘:方向键平移、+/- 缩放 */
-  document.addEventListener('keydown', function (e) {
-    if (!graphVisible()) return;
-    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
-    if (e.key === 'ArrowUp') { e.preventDefault(); tweenCam(ax, ay + 110, zoom); }
-    else if (e.key === 'ArrowDown') { e.preventDefault(); tweenCam(ax, ay - 110, zoom); }
-    else if (e.key === 'ArrowLeft') { e.preventDefault(); tweenCam(ax + 110, ay, zoom); }
-    else if (e.key === 'ArrowRight') { e.preventDefault(); tweenCam(ax - 110, ay, zoom); }
-    else if (e.key === '+' || e.key === '=') { e.preventDefault(); zoomTo(1.35); }
-    else if (e.key === '-' || e.key === '_') { e.preventDefault(); zoomTo(1 / 1.35); }
   });
 
   setup();

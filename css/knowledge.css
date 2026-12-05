@@ -84,51 +84,22 @@
 .kb-tab.on{background:linear-gradient(135deg,#00b3cc,#0085a1);border-color:transparent;color:#fff;box-shadow:0 6px 14px rgba(0,133,161,.28);}
 .kb-tab .fa{font-size:12px;}
 
-/* ---------- 链图(Obsidian 风格) ---------- */
-.og-pane{position:relative;height:min(80vh,680px);background:#10131c;border:1px solid rgba(148,163,184,.16);
+/* ---------- 链图(最初版样式 + 黑底紫节点 + 搜索框) ---------- */
+.og-pane{position:relative;height:min(62vh,560px);background:#10131c;border:1px solid rgba(148,163,184,.16);
   border-radius:16px;overflow:hidden;box-shadow:0 18px 50px rgba(2,6,18,.5);margin-bottom:18px;}
 #og-cv{display:block;width:100%;height:100%;touch-action:none;cursor:grab;}
 #og-cv.drag{cursor:grabbing;}
-.og-btn{position:absolute;z-index:6;width:32px;height:32px;border-radius:50%;border:1px solid rgba(255,255,255,.14);
-  background:rgba(36,40,52,.92);color:#cbd3e1;display:flex;align-items:center;justify-content:center;
-  cursor:pointer;padding:0;transition:background .15s ease,color .15s ease;}
-.og-btn:hover{background:rgba(56,62,80,.95);color:#fff;}
-.og-btn svg{width:15px;height:15px;}
-.og-search{left:12px;top:12px;}
-.og-center{right:12px;top:12px;}
-.og-zoom{position:absolute;z-index:6;right:12px;bottom:12px;display:flex;flex-direction:column;gap:8px;}
-.og-zoom .og-btn{position:static;}
+.og-search{position:absolute;z-index:6;left:12px;top:12px;width:32px;height:32px;border-radius:50%;
+  border:1px solid rgba(255,255,255,.14);background:rgba(36,40,52,.92);color:#cbd3e1;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;}
+.og-search svg{width:15px;height:15px;}
 .og-q{position:absolute;z-index:7;left:52px;top:13px;width:200px;max-width:62%;padding:7px 14px;border-radius:999em;
   border:1px solid rgba(255,255,255,.16);background:rgba(30,34,46,.96);color:#e8ecf4;font-size:13px;outline:none;display:none;}
 .og-q.on{display:block;}
 .og-q::placeholder{color:#7c8494;}
-.og-tip{position:absolute;z-index:8;left:0;top:0;display:none;pointer-events:none;background:#262b38;border:1px solid #3b4253;
-  border-radius:8px;padding:5px 11px;font-size:12px;line-height:1.5;color:#e2e7f0;white-space:nowrap;max-width:72%;
-  overflow:hidden;text-overflow:ellipsis;}
-.og-tip.on{display:block;}
-.og-tip .t{font-weight:600;}
-.og-tip .m{color:#9aa4b8;font-size:11px;margin-top:2px;}
-
-/* ---------- 搜索自动补全（仿问答面板的文章提示菜单） ---------- */
-.kb-sug{display:none;position:absolute;z-index:70;left:0;right:0;top:calc(100% + 6px);
-  background:#fff;border:1px solid #e3e7eb;border-radius:14px;padding:6px;
-  box-shadow:0 10px 30px rgba(20,30,40,.14);max-height:264px;overflow-y:auto;}
-.kb-sug.on{display:block;}
-.kb-sug-item{display:flex;align-items:center;gap:8px;width:100%;padding:9px 10px;border:none;border-radius:9px;
-  background:none;color:#24292f;font-size:13px;line-height:1.45;text-align:left;cursor:pointer;font-family:inherit;}
-.kb-sug-item svg{width:14px;height:14px;flex:0 0 auto;opacity:.6;}
-.kb-sug-item .t{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.kb-sug-item .m{font-size:11px;color:#8d959e;flex:none;}
-.kb-sug-item.cur{background:#e6f4f8;color:#00728a;}
-.kb-sug-empty{padding:10px 12px;font-size:12.5px;color:#8d959e;}
-
-
-/* 右侧竖向 / 底部横向滚动条 */
-.og-sbar{position:absolute;z-index:9;background:rgba(255,255,255,.05);border-radius:999em;display:none;}
-.og-sbar.on{display:block;}
-.og-sbar-v{right:6px;top:10px;bottom:10px;width:12px;}
-.og-sbar-h{left:10px;right:10px;bottom:6px;height:12px;}
-.og-sthumb{position:absolute;background:rgba(255,255,255,.34);border-radius:999em;cursor:pointer;transition:background .15s ease;}
-.og-sthumb:hover{background:rgba(255,255,255,.5);}
-.og-sbar-v .og-sthumb{left:0;right:0;height:40px;top:0;}
-.og-sbar-h .og-sthumb{top:0;bottom:0;width:40px;left:0;}
+.g-info{position:absolute;z-index:6;left:12px;right:12px;bottom:12px;padding:9px 13px;border:1px solid rgba(148,163,184,.14);
+  border-radius:12px;background:rgba(20,24,33,.88);font-size:12.5px;color:#c7d2e5;line-height:1.5;min-height:20px;}
+.g-info b{color:#9ecbff;}
+.g-info .go{color:#67e8f9;margin-left:10px;text-decoration:none;white-space:nowrap;}
+.g-info .go:hover{text-decoration:underline;}
+@media (max-width:640px){.og-pane{height:min(58vh,460px);}}
