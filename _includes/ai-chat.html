@@ -272,11 +272,13 @@
 </div>
 
 <script>
-/* AI 问答脚本延迟到页面 load 之后再加载(约 150KB),避免拖慢首屏与目录渲染;
-   若用户先点了悬浮按钮,则立即加载并在就绪后自动展开 */
+/* AI 问答脚本:首屏渲染完成后就开始加载(约 150KB),不阻塞正文/目录;
+   点悬浮按钮会立即加载并给加载反馈,就绪后自动展开 */
 (function () {
-  var booted = false, pending = false;
+  var booted = false, ready = false, pending = false;
   var FILES = ['ai-tools.js', 'ai-memory.js', 'ai-stats.js', 'ai-chat.js'];
+  var INDEX = '{{ "/chat-index.json" | prepend: site.baseurl }}?v={{ site.time | date: "%s" }}';
+  function fab() { return document.getElementById('ai-fab'); }
   function boot() {
     if (booted) return;
     booted = true;
@@ -289,20 +291,30 @@
       last = s;
     });
     if (last) last.addEventListener('load', function () {
-      if (!pending) return;
-      var fab = document.getElementById('ai-fab');
-      if (fab) fab.click();
+      ready = true;
+      var b = fab();
+      if (b) b.classList.remove('loading');
+      if (pending && b) { pending = false; b.click(); }
+      /* 预热问答索引(74KB),打开面板时直接命中缓存 */
+      try { setTimeout(function () { fetch(INDEX, { cache: 'force-cache' }).catch(function () {}); }, 800); } catch (e) {}
     });
   }
+  function kick() { boot(); }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () { setTimeout(kick, 250); });
+  } else {
+    setTimeout(kick, 250);
+  }
+  window.addEventListener('load', function () { setTimeout(kick, 0); });
   document.addEventListener('click', function (e) {
-    if (booted) return;
+    if (ready) return;
     if (e.target && e.target.closest && e.target.closest('#ai-fab')) {
       pending = true;
-      if (document.readyState === 'complete') boot();
+      var b = fab();
+      if (b) b.classList.add('loading');
+      boot();
     }
   }, true);
-  if (document.readyState === 'complete') setTimeout(boot, 200);
-  else window.addEventListener('load', function () { setTimeout(boot, 200); });
 })();
 </script>
 {% endif %}
