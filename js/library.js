@@ -203,8 +203,10 @@
     if (q === 'graph' || q === 'notes') show(q);
   }
 
-  /* ---------- 搜索自动补全 ---------- */
+  /* ---------- 搜索自动补全（仿问答面板的文章提示样式，输入即出，无需 / ） ---------- */
   var sugEl = null, sugItems = [], sugSel = 0, sugInput = null;
+  var SUG_FILE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/></svg>';
+  var SUG_TAG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.2"/></svg>';
 
   function sugHide() {
     sugItems = []; sugSel = 0;
@@ -214,17 +216,13 @@
   function sugRender() {
     if (!sugEl) return;
     if (!sugItems.length) { sugEl.classList.remove('on'); return; }
-    sugEl.innerHTML = '<div class="kb-sug-hd">匹配 ' + sugItems.length + ' 项</div>' +
-      sugItems.map(function (it, i) {
-        if (it.k === 'note') {
-          return '<div class="kb-sug-item' + (i === sugSel ? ' on' : '') + '" data-i="' + i + '">' +
-            '<i class="fa fa-file-text-o"></i><span class="t">' + esc(it.p.t) + '</span>' +
-            '<span class="m">' + esc(fmtDate(it.p.d)) + '</span></div>';
-        }
-        return '<div class="kb-sug-item' + (i === sugSel ? ' on' : '') + '" data-i="' + i + '">' +
-          '<i class="fa fa-tag"></i><span class="t">#' + esc(it.t) + '</span>' +
-          '<span class="m">' + it.n + ' 篇</span></div>';
-      }).join('');
+    sugEl.innerHTML = sugItems.map(function (it, i) {
+      var icon = it.k === 'note' ? SUG_FILE : SUG_TAG;
+      var label = it.k === 'note' ? esc(it.p.t) : '#' + esc(it.t);
+      var meta = it.k === 'note' ? esc(fmtDate(it.p.d)) : it.n + ' 篇';
+      return '<button type="button" class="kb-sug-item' + (i === sugSel ? ' cur' : '') + '" data-i="' + i + '">' +
+        icon + '<span class="t">' + label + '</span><span class="m">' + meta + '</span></button>';
+    }).join('');
     sugEl.classList.add('on');
   }
 
@@ -243,7 +241,7 @@
       });
     });
     var tagList = Object.keys(tags).slice(0, 4).map(function (t) { return { k: 'tag', t: t, n: tags[t] }; });
-    sugItems = notes.slice(0, 5).concat(tagList);
+    sugItems = notes.slice(0, 6).concat(tagList);
     sugSel = 0;
     sugRender();
   }
