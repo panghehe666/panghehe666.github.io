@@ -68,6 +68,23 @@ header-img: "img/bg-little-universe.jpg"
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"/></svg>
           </button>
         </div>
+        <div class="og-pad" id="og-pad">
+          <button type="button" class="og-btn pad-up" data-d="up" aria-label="上移">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V6"/><path d="M6 11l6-6 6 6"/></svg>
+          </button>
+          <button type="button" class="og-btn pad-left" data-d="left" aria-label="左移">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 12H5"/><path d="M10 6l-6 6 6 6"/></svg>
+          </button>
+          <button type="button" class="og-btn pad-c" data-d="c" aria-label="居中">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="6.5"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
+          </button>
+          <button type="button" class="og-btn pad-right" data-d="right" aria-label="右移">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12h13"/><path d="M14 6l6 6-6 6"/></svg>
+          </button>
+          <button type="button" class="og-btn pad-down" data-d="down" aria-label="下移">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v13"/><path d="M6 13l6 6 6-6"/></svg>
+          </button>
+        </div>
         <div class="og-tip" id="og-tip"></div>
       </div>
     </div>
@@ -445,6 +462,30 @@ window.__phhGraphBoot = function () {
   document.getElementById('og-center').addEventListener('click', function () {
     tweenCam(0, 0, ZOOM0);
   });
+
+  /* 四向拖拽方向键:按住连续平移 */
+  var padEl = document.getElementById('og-pad');
+  if (padEl) {
+    var padTimer = null;
+    var DIRS = { up: [0, 1], down: [0, -1], left: [1, 0], right: [-1, 0] };
+    function padStop() { if (padTimer) { clearInterval(padTimer); padTimer = null; } }
+    padEl.addEventListener('pointerdown', function (e) {
+      var b = e.target.closest ? e.target.closest('.og-btn') : null;
+      if (!b) return;
+      e.preventDefault();
+      var d = b.getAttribute('data-d');
+      if (d === 'c') { tweenCam(0, 0, ZOOM0); return; }
+      var v = DIRS[d];
+      if (!v) return;
+      cam = null;
+      ax += v[0] * 32; ay += v[1] * 32;
+      padStop();
+      padTimer = setInterval(function () { ax += v[0] * 32; ay += v[1] * 32; }, 45);
+    });
+    padEl.addEventListener('pointerup', padStop);
+    padEl.addEventListener('pointerleave', padStop);
+    padEl.addEventListener('pointercancel', padStop);
+  }
   /* 双击空白处回到默认视角(参考旧版交互) */
   cv.addEventListener('dblclick', function () {
     tweenCam(0, 0, ZOOM0);
