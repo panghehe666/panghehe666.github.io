@@ -75,3 +75,40 @@
   .nt-bar{font-size:12px;gap:6px;}
   .nt-bar .nt-item{padding:3px 10px;}
 }
+
+/* ---------- 知识库分页标签 ---------- */
+.kb-tabs{display:flex;gap:8px;margin:0 0 16px;}
+.kb-tab{display:inline-flex;align-items:center;gap:6px;border:1px solid #e3eaee;background:#fff;color:#5b6b73;border-radius:999em;padding:6px 16px;font-size:13.5px;line-height:1.6;cursor:pointer;transition:all .18s ease;}
+.kb-tab:hover{border-color:#9ad6e2;color:#0085a1;}
+.kb-tab.on{background:linear-gradient(135deg,#00b3cc,#0085a1);border-color:transparent;color:#fff;box-shadow:0 6px 14px rgba(0,133,161,.28);}
+.kb-tab .fa{font-size:12px;}
+
+/* ---------- 链图(知识库分页) ---------- */
+.g-root{position:relative;font-family:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  color:#dbe4f3;line-height:1.65;
+  background:
+    radial-gradient(1100px 560px at 10% -12%, rgba(0,160,190,.16), transparent 60%),
+    radial-gradient(950px 480px at 94% -6%, rgba(155,107,255,.12), transparent 55%),
+    linear-gradient(180deg,#0a101f 0%,#0c1326 100%);
+  border:1px solid rgba(148,163,184,.16);border-radius:22px;padding:24px 22px 18px;
+  box-shadow:0 26px 70px rgba(2,6,18,.55), inset 0 1px 0 rgba(255,255,255,.05);
+  margin-bottom:18px;}
+.g-head{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:4px;}
+.g-title{font-size:21px;font-weight:700;color:#e7ecf3;margin:0;letter-spacing:.03em;}
+.g-sub{font-size:12.5px;color:#8fa0bd;margin:6px 0 0;}
+.g-stats{font-size:12px;color:#7c8aa5;padding-top:6px;font-variant-numeric:tabular-nums;}
+.g-wrap{position:relative;margin:12px -22px 0;border-top:1px solid rgba(148,163,184,.12);
+  border-bottom:1px solid rgba(148,163,184,.12);background:#070c18;}
+#g-cv{display:block;width:100%;height:min(62vh,560px);touch-action:none;cursor:grab;}
+#g-cv.drag{cursor:grabbing;}
+.g-info{min-height:44px;margin-top:12px;padding:10px 14px;border:1px solid rgba(148,163,184,.14);
+  border-radius:12px;background:rgba(255,255,255,.04);font-size:13px;color:#c7d2e5;}
+.g-info b{color:#7cc0ff;}
+.g-info .go{color:#67e8f9;margin-left:10px;text-decoration:none;white-space:nowrap;}
+.g-info .go:hover{text-decoration:underline;}
+.g-hint{margin-top:10px;font-size:12px;color:#7c8aa5;}
+@media (max-width:640px){
+  .g-root{padding:16px 12px 14px;border-radius:16px;}
+  .g-wrap{margin:10px -12px 0;}
+  #g-cv{height:420px;}
+}

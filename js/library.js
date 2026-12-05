@@ -181,6 +181,28 @@
     renderDiag();
   }
 
+  /* 分页切换:笔记 / 链图 */
+  function bindTabs() {
+    var bar = document.getElementById('kb-tabs');
+    var viewN = document.getElementById('kb-view-notes');
+    var viewG = document.getElementById('kb-view-graph');
+    if (!bar || !viewN || !viewG) return;
+    function show(t) {
+      Array.prototype.forEach.call(bar.querySelectorAll('.kb-tab'), function (b) {
+        b.classList.toggle('on', b.getAttribute('data-tab') === t);
+      });
+      viewN.style.display = t === 'notes' ? '' : 'none';
+      viewG.style.display = t === 'graph' ? '' : 'none';
+      if (t === 'graph' && window.__phhGraphBoot) window.__phhGraphBoot();
+    }
+    bar.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('.kb-tab') : null;
+      if (b) show(b.getAttribute('data-tab'));
+    });
+    var q = new URLSearchParams(location.search).get('tab');
+    if (q === 'graph' || q === 'notes') show(q);
+  }
+
   function bind() {
     var root = app;
     root.addEventListener('click', function (e) {
@@ -254,6 +276,7 @@
     });
 
     bind();
+    bindTabs();
     render();
   }
 
