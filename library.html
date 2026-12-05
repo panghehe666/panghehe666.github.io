@@ -85,7 +85,7 @@ window.__phhGraphBoot = function () {
   var W = 0, H = 0, dpr = 1, zoom = 1, ax = 0, ay = 0, alpha = 1;
   var nodes = [], links = [], hover = null, drag = null, panning = false;
   var moved = 0, lastX = 0, lastY = 0, downNode = null, searchQ = '';
-  var pts = {}, pDist = 0;
+  var pts = {}, pDist = 0, fitted = false;
   var sbarV = document.getElementById('og-sbar-v'), sbThumbV = document.getElementById('og-sthumb-v');
   var sbarH = document.getElementById('og-sbar-h'), sbThumbH = document.getElementById('og-sthumb-h');
   var sbDrag = null, sbBounds = null;
@@ -133,7 +133,7 @@ window.__phhGraphBoot = function () {
       nodes.push({ id: p, t: posts[p].t, u: posts[p].u, d: posts[p].d, g: posts[p].g || [], deg: deg[p] || 0,
         x: 0, y: 0, vx: 0, vy: 0, fx: 0, fy: 0 });
     }
-    var cx0 = W / 2, cy0 = H / 2, R0 = Math.min(W, H) * 0.33;
+    var cx0 = W / 2, cy0 = H / 2, R0 = Math.min(W, H) * 0.30;
     for (var q = 0; q < nodes.length; q++) {
       var ang = q / Math.max(1, nodes.length) * Math.PI * 2;
       nodes[q].x = cx0 + Math.cos(ang) * R0 + (Math.random() - 0.5) * 36;
@@ -183,9 +183,39 @@ window.__phhGraphBoot = function () {
     }
     alpha *= 0.992;
     if (alpha < 0.012) alpha = 0.012;
+    if (!fitted && alpha < 0.2) { fitted = true; fitView(); }
   }
 
   function rOf(n) { return 4.5 + Math.min(n.deg, 10) * 0.55; }
+
+  /* 布局边界(含节点右侧标签) */
+  function layoutBounds() {
+    if (!nodes.length) return null;
+    var x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    nodes.forEach(function (n) {
+      var r = rOf(n);
+      var lw = shortLabel(n.t).length * 6.6 + 8;
+      if (n.x - r < x0) x0 = n.x - r;
+      if (n.x + r + lw > x1) x1 = n.x + r + lw;
+      if (n.y - r - 8 < y0) y0 = n.y - r - 8;
+      if (n.y + r + 4 > y1) y1 = n.y + r + 4;
+    });
+    return { x0: x0, x1: x1, y0: y0, y1: y1 };
+  }
+
+  /* 自动缩放并居中,保证全部节点落在框内 */
+  function fitView() {
+    var lb = layoutBounds();
+    if (!lb) return;
+    var pad = 26;
+    var cw = Math.max(1, lb.x1 - lb.x0), ch = Math.max(1, lb.y1 - lb.y0);
+    var z = Math.min((W - pad * 2) / cw, (H - pad * 2) / ch, 1.15);
+    z = Math.max(0.35, Math.min(3.2, z));
+    setZoom(z);
+    var cx = (lb.x0 + lb.x1) / 2, cy = (lb.y0 + lb.y1) / 2;
+    ax = W / 2 - cx * z;
+    ay = H / 2 - cy * z;
+  }
 
   function linked(a, b) {
     for (var i = 0; i < links.length; i++) {
@@ -346,7 +376,7 @@ window.__phhGraphBoot = function () {
     ay = my - (my - ay) * k;
     clampCam();
   }, { passive: false });
-  cv.addEventListener('dblclick', function () { ax = 0; ay = 0; setZoom(1); clampCam(); });
+  cv.addEventListener('dblclick', function () { fitView(); });
 
   document.getElementById('og-zin').addEventListener('click', function () {
     var k = 1.2, mx = W / 2, my = H / 2;

@@ -85,7 +85,7 @@
 .kb-tab .fa{font-size:12px;}
 
 /* ---------- 链图(有道云笔记风格:浅色知识图谱 + 滚动条) ---------- */
-.og-pane{position:relative;height:min(62vh,560px);background:#ffffff;border:1px solid #e5e7eb;
+.og-pane{position:relative;height:min(72vh,640px);background:#ffffff;border:1px solid #e5e7eb;
   border-radius:12px;overflow:hidden;margin-bottom:18px;touch-action:none;
   -webkit-user-select:none;user-select:none;}
 #og-cv{display:block;width:100%;height:100%;touch-action:none;cursor:grab;}
@@ -114,4 +114,4 @@
 .og-sthumb:hover{background:rgba(17,24,39,.65);}
 .og-sbar-v .og-sthumb{left:0;right:0;height:40px;top:0;}
 .og-sbar-h .og-sthumb{top:0;bottom:0;width:40px;left:0;}
-@media (max-width:640px){.og-pane{height:min(58vh,460px);}}
+@media (max-width:640px){.og-pane{height:min(68vh,540px);}}
