@@ -168,8 +168,8 @@ layout: default
   .post-toc a:hover { text-decoration: underline; }
 </style>
 
-<link rel="stylesheet" href="{{ '/css/knowledge.css' | prepend: site.baseurl }}?v=20261130">
-<script src="{{ '/js/note-tools.js' | prepend: site.baseurl }}?v=20261130" defer></script>
+<link rel="stylesheet" href="{{ '/css/knowledge.css' | prepend: site.baseurl }}?v={{ site.time | date: '%Y%m%d%H%M' }}">
+<script src="{{ '/js/note-tools.js' | prepend: site.baseurl }}?v={{ site.time | date: '%Y%m%d%H%M' }}" defer></script>
 
 {% if page.mathjax %}
   {% include mathjax_support.html %}

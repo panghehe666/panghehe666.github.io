@@ -358,8 +358,19 @@
     render();
   }
 
-  fetch('/graph.json?v=' + Date.now())
-    .then(function (r) { return r.json(); })
+  /* 知识库数据缓存(同一次会话内复用,加快返回速度) */
+  var KB_CACHE = 'phh_kb_graph_cache';
+  function loadGraph() {
+    try {
+      var c = JSON.parse(sessionStorage.getItem(KB_CACHE) || 'null');
+      if (c && c.ts && (Date.now() - c.ts) < 300000 && c.d) return Promise.resolve(c.d);
+    } catch (e) {}
+    return fetch('/graph.json').then(function (r) { return r.json(); }).then(function (d) {
+      try { sessionStorage.setItem(KB_CACHE, JSON.stringify({ ts: Date.now(), d: d })); } catch (e) {}
+      return d;
+    });
+  }
+  loadGraph()
     .then(boot)
     .catch(function () {
       document.getElementById('kb-stats').innerHTML =

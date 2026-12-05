@@ -263,8 +263,38 @@
   </div>
 </div>
 
-<script src="{{ '/js/ai-tools.js' | prepend: site.baseurl }}?v={{ site.time | date: '%Y%m%d%H%M%S' }}" defer></script>
-<script src="{{ '/js/ai-memory.js' | prepend: site.baseurl }}?v={{ site.time | date: '%Y%m%d%H%M%S' }}" defer></script>
-<script src="{{ '/js/ai-stats.js' | prepend: site.baseurl }}?v={{ site.time | date: '%Y%m%d%H%M%S' }}" defer></script>
-<script src="{{ '/js/ai-chat.js' | prepend: site.baseurl }}?v={{ site.time | date: '%Y%m%d%H%M%S' }}" defer></script>
+<script>
+/* AI 问答脚本延迟到页面 load 之后再加载(约 150KB),避免拖慢首屏与目录渲染;
+   若用户先点了悬浮按钮,则立即加载并在就绪后自动展开 */
+(function () {
+  var booted = false, pending = false;
+  var FILES = ['ai-tools.js', 'ai-memory.js', 'ai-stats.js', 'ai-chat.js'];
+  function boot() {
+    if (booted) return;
+    booted = true;
+    var last = null;
+    FILES.forEach(function (f) {
+      var s = document.createElement('script');
+      s.src = '{{ "/js/" | prepend: site.baseurl }}' + f + '?v={{ site.time | date: "%Y%m%d%H%M" }}';
+      s.async = false;
+      document.body.appendChild(s);
+      last = s;
+    });
+    if (last) last.addEventListener('load', function () {
+      if (!pending) return;
+      var fab = document.getElementById('ai-fab');
+      if (fab) fab.click();
+    });
+  }
+  document.addEventListener('click', function (e) {
+    if (booted) return;
+    if (e.target && e.target.closest && e.target.closest('#ai-fab')) {
+      pending = true;
+      if (document.readyState === 'complete') boot();
+    }
+  }, true);
+  if (document.readyState === 'complete') setTimeout(boot, 200);
+  else window.addEventListener('load', function () { setTimeout(boot, 200); });
+})();
+</script>
 {% endif %}
