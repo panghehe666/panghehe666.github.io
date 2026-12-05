@@ -1026,3 +1026,30 @@
 #ai-chat.light .ai-slash-item { color: #24292f; }
 #ai-chat.light .ai-slash-item.cur { background: #e6f4f8; color: #00728a; }
 #ai-chat.light .ai-slash-empty { color: #8d959e; }
+
+/* ---------- 窄屏防挤压:发送键固定,药丸按钮自动收缩 ---------- */
+#ai-chat .ai-hero-bar { min-width: 0; }
+#ai-chat .ai-hero-bar > * { flex: 0 0 auto; }
+#ai-chat .ai-hero-mode,
+#ai-chat .ai-hero-model { flex: 0 1 auto; min-width: 0; overflow: hidden; }
+#ai-chat .ai-hero-mode > span,
+#ai-chat .ai-hero-model > span:last-child {
+  flex: 0 1 auto; min-width: 0; overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap;
+}
+#ai-chat .ai-hero-mode .ai-caret,
+#ai-chat .ai-hero-model .ai-pill-ico { flex: 0 0 auto; }
+#ai-chat .ai-hero-sp { flex: 1 1 0; min-width: 0; }
+#ai-chat .ai-tools { min-width: 0; }
+#ai-chat .ai-tools .ai-pill { flex: 0 1 auto; min-width: 0; overflow: hidden; }
+#ai-chat .ai-tools .ai-pill > span {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+#ai-chat .ai-tools .ai-pill svg { flex: 0 0 auto; }
+#ai-chat .ai-tools .ai-send,
+#ai-chat .ai-tools .ai-mic { flex: 0 0 auto; }
+@media (max-width: 420px) {
+  #ai-chat .ai-hero-mode,
+  #ai-chat .ai-hero-model { padding: 0 7px; font-size: 11.5px; }
+  #ai-chat .ai-tools .ai-pill { padding: 0 8px; font-size: 11.8px; }
+}
