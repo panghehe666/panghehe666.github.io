@@ -2082,6 +2082,8 @@
     if (!thinkBtn) return;
     var t = thinkInfo();
     if (thinkName) thinkName.textContent = t.label;
+    if (heroThinkName) heroThinkName.textContent = t.label;
+    if (heroThink) heroThink.title = t.tip;
     thinkBtn.title = t.tip;
     thinkBtn.classList.toggle('on', thinkLevel() !== 'off');
   }
@@ -2099,6 +2101,7 @@
   /* 新对话首屏 hero:＋新对话 / 点击输入 / 模式 / 模型 */
   var heroPlus = $('ai-hero-plus'), heroInput = $('ai-hero-input'), heroSend = $('ai-hero-send'),
       heroMode = $('ai-hero-mode'), heroModeName = $('ai-hero-mode-name'),
+      heroThink = $('ai-hero-think'), heroThinkName = $('ai-hero-think-name'),
       heroModel = $('ai-hero-model'), heroModelName = $('ai-hero-model-name'),
       heroModelIco = $('ai-hero-model-ico'), modelIco = $('ai-model-ico');
   function sendHero() {
@@ -2128,6 +2131,8 @@
     });
   }
   if (heroMode) heroMode.addEventListener('click', cycleMode);
+  if (heroThink) heroThink.addEventListener('click', cycleThink);
+  syncThink();
   if (heroModel) heroModel.addEventListener('click', function (e) {
     if (e && e.stopPropagation) e.stopPropagation();
     if (modelBtn) modelBtn.click();
