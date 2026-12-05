@@ -230,7 +230,11 @@
 #ai-chat .ai-send svg { width: 16px; height: 16px; }
 #ai-chat .ai-send.ready { background: linear-gradient(160deg, #0fa0be, #0085a1); color: #fff; box-shadow: 0 4px 14px rgba(0, 133, 161, .35); }
 #ai-chat .ai-send.ready:active { transform: scale(.92); }
-#ai-chat .ai-send.stop { background: rgba(236, 139, 156, .16); color: #ec8b9c; }
+#ai-chat .ai-send .ai-ico-stop { display: none; }
+#ai-chat .ai-send.stop .ai-ico-send { display: none; }
+#ai-chat .ai-send.stop .ai-ico-stop { display: block; }
+#ai-chat .ai-send.stop { background: linear-gradient(160deg, #0fa0be, #0085a1); color: #fff; box-shadow: 0 4px 14px rgba(0, 133, 161, .38); }
+#ai-chat .ai-send.stop:active { transform: scale(.92); }
 #ai-chat .ai-tip { text-align: center; font-size: 11px; color: #5c6572; margin-top: 8px; letter-spacing: .02em; }
 
 /* 模型选择菜单 */
@@ -426,7 +430,7 @@
 #ai-chat.light .ai-pill.on { color: #00728a; border-color: rgba(0, 133, 161, .5); background: rgba(0, 133, 161, .1); }
 #ai-chat.light .ai-send { background: #e3e7eb; color: #7a828c; }
 #ai-chat.light .ai-send.ready { background: linear-gradient(160deg, #0fa0be, #0085a1); color: #fff; }
-#ai-chat.light .ai-send.stop { background: rgba(194, 47, 68, .12); color: #c22f44; }
+#ai-chat.light .ai-send.stop { background: linear-gradient(160deg, #0fa0be, #0085a1); color: #fff; box-shadow: 0 4px 14px rgba(0, 133, 161, .38); }
 #ai-chat.light .ai-tip { color: #98a1ab; }
 #ai-chat.light .ai-mic { color: #7a828c; }
 

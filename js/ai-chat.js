@@ -1605,10 +1605,14 @@
   }
 
   function updateSend() {
-    if (busy) { sendBtn.classList.remove('ready'); sendBtn.classList.add('stop'); }
-    else {
+    if (busy) {
+      sendBtn.classList.remove('ready');
+      sendBtn.classList.add('stop');
+      sendBtn.setAttribute('aria-label', '停止生成');
+    } else {
       sendBtn.classList.remove('stop');
       sendBtn.classList.toggle('ready', !!input.value.trim());
+      sendBtn.setAttribute('aria-label', '发送');
     }
   }
 
