@@ -68,23 +68,8 @@ header-img: "img/bg-little-universe.jpg"
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"/></svg>
           </button>
         </div>
-        <div class="og-pad" id="og-pad">
-          <button type="button" class="og-btn pad-up" data-d="up" aria-label="上移">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V6"/><path d="M6 11l6-6 6 6"/></svg>
-          </button>
-          <button type="button" class="og-btn pad-left" data-d="left" aria-label="左移">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 12H5"/><path d="M10 6l-6 6 6 6"/></svg>
-          </button>
-          <button type="button" class="og-btn pad-c" data-d="c" aria-label="居中">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="6.5"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
-          </button>
-          <button type="button" class="og-btn pad-right" data-d="right" aria-label="右移">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12h13"/><path d="M14 6l6 6-6 6"/></svg>
-          </button>
-          <button type="button" class="og-btn pad-down" data-d="down" aria-label="下移">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v13"/><path d="M6 13l6 6 6-6"/></svg>
-          </button>
-        </div>
+        <div class="og-sbar og-sbar-v" id="og-sbar-v"><div class="og-sthumb" id="og-sthumb-v"></div></div>
+        <div class="og-sbar og-sbar-h" id="og-sbar-h"><div class="og-sthumb" id="og-sthumb-h"></div></div>
         <div class="og-tip" id="og-tip"></div>
       </div>
     </div>
@@ -104,8 +89,8 @@ window.__phhGraphBoot = function () {
   var tip = document.getElementById('og-tip');
   var qIn = document.getElementById('og-q');
   var ctx = cv.getContext('2d');
-  var W = 0, H = 0, dpr = 1, zoom = 1.15, ax = 0, ay = 0, alpha = 1;
-  var ZOOM0 = 1.15;
+  var W = 0, H = 0, dpr = 1, zoom = 1.35, ax = 0, ay = 0, alpha = 1;
+  var ZOOM0 = 1.35;
   var nodes = [], links = [], hover = null, drag = null, panning = false;
   var moved = 0, lastX = 0, lastY = 0, downNode = null, searchQ = '';
   var pts = {}, pDist = 0, cam = null;
@@ -157,7 +142,7 @@ window.__phhGraphBoot = function () {
       nodes.push({ id: p, t: posts[p].t, u: posts[p].u, d: posts[p].d, deg: deg[p] || 0,
         x: 0, y: 0, vx: 0, vy: 0, fx: 0, fy: 0, av: 1, tav: 1 });
     }
-    var cx0 = W / 2, cy0 = H / 2, R0 = Math.min(W, H) * 0.34;
+    var cx0 = W / 2, cy0 = H / 2, R0 = Math.min(W, H) * 0.38;
     for (var q = 0; q < nodes.length; q++) {
       var ang = q / Math.max(1, nodes.length) * Math.PI * 2;
       nodes[q].x = cx0 + Math.cos(ang) * R0 + (Math.random() - 0.5) * 40;
@@ -207,8 +192,10 @@ window.__phhGraphBoot = function () {
       n.vx = (n.vx + n.fx) * 0.85;
       n.vy = (n.vy + n.fy) * 0.85;
       n.x += n.vx; n.y += n.vy;
-      if (n.x < 20) n.x = 20; else if (n.x > W - 20) n.x = W - 20;
-      if (n.y < 20) n.y = 20; else if (n.y > H - 20) n.y = H - 20;
+      var wx0 = -ax / zoom + 16, wx1 = (W - ax) / zoom - 16;
+      var wy0 = -ay / zoom + 16, wy1 = (H - ay) / zoom - 16;
+      if (n.x < wx0) n.x = wx0; else if (n.x > wx1) n.x = wx1;
+      if (n.y < wy0) n.y = wy0; else if (n.y > wy1) n.y = wy1;
       /* 显隐平滑过渡 */
       n.av += (n.tav - n.av) * 0.12;
     }
@@ -218,7 +205,7 @@ window.__phhGraphBoot = function () {
     /* 相机缓动 */
     if (cam) {
       var el = (performance.now() - cam.t0) / cam.ms;
-      if (el >= 1) { ax = cam.x1; ay = cam.y1; zoom = cam.z1; cam = null; }
+      if (el >= 1) { ax = cam.x1; ay = cam.y1; zoom = cam.z1; cam = null; clampCam(); }
       else {
         var k = ease(el);
         ax = cam.x0 + (cam.x1 - cam.x0) * k;
@@ -296,6 +283,7 @@ window.__phhGraphBoot = function () {
     }
     ctx.globalAlpha = 1;
     ctx.restore();
+    updateScrollbars();
   }
 
   function loop() {
@@ -341,6 +329,7 @@ window.__phhGraphBoot = function () {
     ax = cx - (cx - ax) * k;
     ay = cy - (cy - ay) * k;
     zoom = nz;
+    clampCam();
   }
 
   /* 以屏幕中心为锚点缩放(按钮/键盘用),避免放大后节点漂出视野 */
@@ -397,6 +386,7 @@ window.__phhGraphBoot = function () {
       var rect2 = cv.getBoundingClientRect();
       ax = e.clientX - rect2.left - p.x * zoom;
       ay = e.clientY - rect2.top - p.y * zoom;
+      clampCam();
     } else {
       var n = hitNode(p.x, p.y);
       if (n !== hover) { hover = n; }
@@ -463,29 +453,116 @@ window.__phhGraphBoot = function () {
     tweenCam(0, 0, ZOOM0);
   });
 
-  /* 四向拖拽方向键:按住连续平移 */
-  var padEl = document.getElementById('og-pad');
-  if (padEl) {
-    var padTimer = null;
-    var DIRS = { up: [0, 1], down: [0, -1], left: [1, 0], right: [-1, 0] };
-    function padStop() { if (padTimer) { clearInterval(padTimer); padTimer = null; } }
-    padEl.addEventListener('pointerdown', function (e) {
-      var b = e.target.closest ? e.target.closest('.og-btn') : null;
-      if (!b) return;
-      e.preventDefault();
-      var d = b.getAttribute('data-d');
-      if (d === 'c') { tweenCam(0, 0, ZOOM0); return; }
-      var v = DIRS[d];
-      if (!v) return;
-      cam = null;
-      ax += v[0] * 32; ay += v[1] * 32;
-      padStop();
-      padTimer = setInterval(function () { ax += v[0] * 32; ay += v[1] * 32; }, 45);
+  /* 滚动条:右侧竖向 / 底部横向,拖动 thumb 平移视图 */
+  var sbarV = document.getElementById('og-sbar-v'), sbThumbV = document.getElementById('og-sthumb-v');
+  var sbarH = document.getElementById('og-sbar-h'), sbThumbH = document.getElementById('og-sthumb-h');
+  var sbBounds = null, sbDrag = null;
+
+  function contentBounds() {
+    if (!nodes.length) return null;
+    var M = 90, x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    nodes.forEach(function (n) {
+      var r = rOf(n) + 30;
+      if (n.x - r < x0) x0 = n.x - r;
+      if (n.x + r > x1) x1 = n.x + r;
+      if (n.y - r < y0) y0 = n.y - r;
+      if (n.y + r > y1) y1 = n.y + r;
     });
-    padEl.addEventListener('pointerup', padStop);
-    padEl.addEventListener('pointerleave', padStop);
-    padEl.addEventListener('pointercancel', padStop);
+    return { x0: x0 - M, x1: x1 + M, y0: y0 - M, y1: y1 + M };
   }
+
+  function clampCam() {
+    var cb = contentBounds();
+    if (!cb) return;
+    var vw = W / zoom, vh = H / zoom;
+    var wl = -ax / zoom, wt = -ay / zoom;
+    wl = (cb.x1 - cb.x0 < vw) ? (cb.x0 + cb.x1) / 2 - vw / 2 : Math.max(cb.x0, Math.min(wl, cb.x1 - vw));
+    wt = (cb.y1 - cb.y0 < vh) ? (cb.y0 + cb.y1) / 2 - vh / 2 : Math.max(cb.y0, Math.min(wt, cb.y1 - vh));
+    ax = -wl * zoom;
+    ay = -wt * zoom;
+  }
+
+  function updateScrollbars() {
+    var cb = contentBounds();
+    sbBounds = cb;
+    if (!cb) { sbarV.classList.remove('on'); sbarH.classList.remove('on'); return; }
+    var vw = W / zoom, vh = H / zoom;
+    var wl = -ax / zoom, wt = -ay / zoom;
+    if (cb.x1 - cb.x0 > vw + 1) {
+      sbarH.classList.add('on');
+      var twH = Math.max(28, sbarH.clientWidth * vw / (cb.x1 - cb.x0));
+      var posH = (wl - cb.x0) / (cb.x1 - cb.x0 - vw) * (sbarH.clientWidth - twH);
+      sbThumbH.style.width = twH + 'px';
+      sbThumbH.style.transform = 'translateX(' + clamp(posH, 0, sbarH.clientWidth - twH) + 'px)';
+    } else {
+      sbarH.classList.remove('on');
+    }
+    if (cb.y1 - cb.y0 > vh + 1) {
+      sbarV.classList.add('on');
+      var thV = Math.max(28, sbarV.clientHeight * vh / (cb.y1 - cb.y0));
+      var posV = (wt - cb.y0) / (cb.y1 - cb.y0 - vh) * (sbarV.clientHeight - thV);
+      sbThumbV.style.height = thV + 'px';
+      sbThumbV.style.transform = 'translateY(' + clamp(posV, 0, sbarV.clientHeight - thV) + 'px)';
+    } else {
+      sbarV.classList.remove('on');
+    }
+  }
+
+  function bindThumb(el, kind) {
+    el.addEventListener('pointerdown', function (e) {
+      e.preventDefault();
+      sbDrag = { kind: kind };
+      if (el.setPointerCapture) el.setPointerCapture(e.pointerId);
+    });
+    el.addEventListener('pointermove', function (e) {
+      if (!sbDrag || sbDrag.kind !== kind) return;
+      var cb = sbBounds;
+      if (!cb) return;
+      if (kind === 'h') {
+        var tw = sbThumbH.offsetWidth || 0;
+        var track = sbarH.getBoundingClientRect();
+        var usable = track.width - tw;
+        if (usable <= 0) return;
+        var p0 = clamp(e.clientX - track.left - tw / 2, 0, usable);
+        var wl = cb.x0 + (p0 / usable) * (cb.x1 - cb.x0 - W / zoom);
+        ax = -wl * zoom;
+      } else {
+        var th = sbThumbV.offsetHeight || 0;
+        var track2 = sbarV.getBoundingClientRect();
+        var usable2 = track2.height - th;
+        if (usable2 <= 0) return;
+        var p2 = clamp(e.clientY - track2.top - th / 2, 0, usable2);
+        var wt = cb.y0 + (p2 / usable2) * (cb.y1 - cb.y0 - H / zoom);
+        ay = -wt * zoom;
+      }
+      clampCam();
+    });
+    el.addEventListener('pointerup', function () { sbDrag = null; });
+    el.addEventListener('pointercancel', function () { sbDrag = null; });
+  }
+  bindThumb(sbThumbH, 'h');
+  bindThumb(sbThumbV, 'v');
+
+  /* 点击轨道直接跳到对应位置 */
+  function bindTrack(el, kind) {
+    el.addEventListener('pointerdown', function (e) {
+      if (e.target !== el) return;
+      var cb = sbBounds;
+      if (!cb) return;
+      var rect = el.getBoundingClientRect();
+      if (kind === 'h') {
+        var wl = cb.x0 + ((e.clientX - rect.left) / Math.max(1, rect.width)) * (cb.x1 - cb.x0) - (W / zoom) / 2;
+        ax = -wl * zoom;
+      } else {
+        var wt = cb.y0 + ((e.clientY - rect.top) / Math.max(1, rect.height)) * (cb.y1 - cb.y0) - (H / zoom) / 2;
+        ay = -wt * zoom;
+      }
+      clampCam();
+    });
+  }
+  bindTrack(sbarH, 'h');
+  bindTrack(sbarV, 'v');
+
   /* 双击空白处回到默认视角(参考旧版交互) */
   cv.addEventListener('dblclick', function () {
     tweenCam(0, 0, ZOOM0);

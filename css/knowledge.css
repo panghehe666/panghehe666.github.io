@@ -123,13 +123,12 @@
 .kb-sug-empty{padding:10px 12px;font-size:12.5px;color:#8d959e;}
 
 
-/* 四向拖拽方向键 */
-.og-pad{position:absolute;z-index:6;left:12px;bottom:12px;display:grid;
-  grid-template-columns:repeat(3,34px);grid-template-rows:repeat(3,34px);gap:2px;}
-.og-pad .og-btn{position:static;width:34px;height:34px;}
-.og-pad .pad-up{grid-column:2;grid-row:1;}
-.og-pad .pad-left{grid-column:1;grid-row:2;}
-.og-pad .pad-c{grid-column:2;grid-row:2;}
-.og-pad .pad-right{grid-column:3;grid-row:2;}
-.og-pad .pad-down{grid-column:2;grid-row:3;}
-.og-pad .og-btn:active{background:rgba(70,78,100,.95);}
+/* 右侧竖向 / 底部横向滚动条 */
+.og-sbar{position:absolute;z-index:9;background:rgba(255,255,255,.05);border-radius:999em;display:none;}
+.og-sbar.on{display:block;}
+.og-sbar-v{right:8px;top:10px;bottom:10px;width:8px;}
+.og-sbar-h{left:10px;right:10px;bottom:8px;height:8px;}
+.og-sthumb{position:absolute;background:rgba(255,255,255,.26);border-radius:999em;cursor:pointer;transition:background .15s ease;}
+.og-sthumb:hover{background:rgba(255,255,255,.45);}
+.og-sbar-v .og-sthumb{left:0;right:0;height:40px;top:0;}
+.og-sbar-h .og-sthumb{top:0;bottom:0;width:40px;left:0;}
