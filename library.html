@@ -57,6 +57,8 @@ header-img: "img/bg-little-universe.jpg"
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
         </button>
         <input class="og-q" id="og-q" type="search" placeholder="按标题搜索，回车定位" autocomplete="off" spellcheck="false">
+        <div class="og-sbar og-sbar-v" id="og-sbar-v"><div class="og-sthumb" id="og-sthumb-v"></div></div>
+        <div class="og-sbar og-sbar-h" id="og-sbar-h"><div class="og-sthumb" id="og-sthumb-h"></div></div>
         <div class="g-info" id="g-info">悬浮或点击节点查看详情；拖动节点；拖拽空白移动画布；双击居中。</div>
       </div>
     </div>
@@ -79,6 +81,9 @@ window.__phhGraphBoot = function () {
   var W = 0, H = 0, dpr = 1, ax = 0, ay = 0, alpha = 1;
   var nodes = [], links = [], hover = null, drag = null, panning = false;
   var moved = 0, lastX = 0, lastY = 0, downNode = null, searchQ = '';
+  var sbarV = document.getElementById('og-sbar-v'), sbThumbV = document.getElementById('og-sthumb-v');
+  var sbarH = document.getElementById('og-sbar-h'), sbThumbH = document.getElementById('og-sthumb-h');
+  var sbBounds = null, sbDrag = null;
   var NODE_COL = '#8b7cf6', BG = '#10131c';
 
   function esc(s) {
@@ -229,6 +234,7 @@ window.__phhGraphBoot = function () {
     }
     ctx.globalAlpha = 1;
     ctx.restore();
+    updateScrollbars();
   }
 
   function loop() {
@@ -285,6 +291,7 @@ window.__phhGraphBoot = function () {
     } else if (panning) {
       ax += p.x - lastX; ay += p.y - lastY;
       lastX = p.x; lastY = p.y;
+      clampCam();
     } else {
       var n = hitNode(p.x, p.y);
       if (n !== hover) { hover = n; showInfo(n); }
@@ -317,6 +324,7 @@ window.__phhGraphBoot = function () {
         if (nodes[i].t.toLowerCase().indexOf(searchQ) >= 0) {
           ax = W / 2 - nodes[i].x;
           ay = H / 2 - nodes[i].y;
+          clampCam();
           break;
         }
       }
@@ -329,6 +337,99 @@ window.__phhGraphBoot = function () {
     qIn.classList.remove('on');
     searchQ = '';
   });
+
+  /* 滚动条:右侧竖向 / 底部横向 */
+  function contentBounds() {
+    if (!nodes.length) return null;
+    var M = 150, x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    nodes.forEach(function (n) {
+      var r = rOf(n) + 30;
+      if (n.x - r < x0) x0 = n.x - r;
+      if (n.x + r > x1) x1 = n.x + r;
+      if (n.y - r < y0) y0 = n.y - r;
+      if (n.y + r > y1) y1 = n.y + r;
+    });
+    return { x0: x0 - M, x1: x1 + M, y0: y0 - M, y1: y1 + M };
+  }
+
+  function clampCam() {
+    var cb = contentBounds();
+    if (!cb) return;
+    var wl = -ax, wt = -ay;
+    wl = (cb.x1 - cb.x0 < W) ? (cb.x0 + cb.x1) / 2 - W / 2 : Math.max(cb.x0, Math.min(wl, cb.x1 - W));
+    wt = (cb.y1 - cb.y0 < H) ? (cb.y0 + cb.y1) / 2 - H / 2 : Math.max(cb.y0, Math.min(wt, cb.y1 - H));
+    ax = -wl; ay = -wt;
+  }
+
+  function updateScrollbars() {
+    var cb = contentBounds();
+    sbBounds = cb;
+    if (!cb) { sbarV.classList.remove('on'); sbarH.classList.remove('on'); return; }
+    sbarH.classList.add('on'); sbarV.classList.add('on');
+    var rangeX = cb.x1 - cb.x0, rangeY = cb.y1 - cb.y0;
+    var trackW = sbarH.clientWidth, trackH = sbarV.clientHeight;
+    var twH = rangeX > W + 1 ? Math.max(36, trackW * W / rangeX) : trackW;
+    var posH = rangeX > W + 1 ? (-ax - cb.x0) / (rangeX - W) * (trackW - twH) : 0;
+    sbThumbH.style.width = twH + 'px';
+    sbThumbH.style.transform = 'translateX(' + Math.max(0, Math.min(posH, trackW - twH)) + 'px)';
+    var thV = rangeY > H + 1 ? Math.max(36, trackH * H / rangeY) : trackH;
+    var posV = rangeY > H + 1 ? (-ay - cb.y0) / (rangeY - H) * (trackH - thV) : 0;
+    sbThumbV.style.height = thV + 'px';
+    sbThumbV.style.transform = 'translateY(' + Math.max(0, Math.min(posV, trackH - thV)) + 'px)';
+  }
+
+  function bindThumb(el, kind) {
+    el.addEventListener('pointerdown', function (e) {
+      e.preventDefault();
+      sbDrag = { kind: kind };
+      if (el.setPointerCapture) el.setPointerCapture(e.pointerId);
+    });
+    el.addEventListener('pointermove', function (e) {
+      if (!sbDrag || sbDrag.kind !== kind) return;
+      var cb = sbBounds;
+      if (!cb) return;
+      if (kind === 'h') {
+        var tw = sbThumbH.offsetWidth || 0;
+        var track = sbarH.getBoundingClientRect();
+        var usable = track.width - tw;
+        if (usable <= 0) return;
+        var p0 = Math.max(0, Math.min(e.clientX - track.left - tw / 2, usable));
+        var wl = cb.x0 + (p0 / usable) * (cb.x1 - cb.x0 - W);
+        ax = -wl;
+      } else {
+        var th = sbThumbV.offsetHeight || 0;
+        var track2 = sbarV.getBoundingClientRect();
+        var usable2 = track2.height - th;
+        if (usable2 <= 0) return;
+        var p2 = Math.max(0, Math.min(e.clientY - track2.top - th / 2, usable2));
+        var wt = cb.y0 + (p2 / usable2) * (cb.y1 - cb.y0 - H);
+        ay = -wt;
+      }
+      clampCam();
+    });
+    el.addEventListener('pointerup', function () { sbDrag = null; });
+    el.addEventListener('pointercancel', function () { sbDrag = null; });
+  }
+  function bindTrack(el, kind) {
+    el.addEventListener('pointerdown', function (e) {
+      if (e.target !== el) return;
+      var cb = sbBounds;
+      if (!cb) return;
+      var rect = el.getBoundingClientRect();
+      if (kind === 'h') {
+        var wl = cb.x0 + ((e.clientX - rect.left) / Math.max(1, rect.width)) * (cb.x1 - cb.x0) - W / 2;
+        ax = -wl;
+      } else {
+        var wt = cb.y0 + ((e.clientY - rect.top) / Math.max(1, rect.height)) * (cb.y1 - cb.y0) - H / 2;
+        ay = -wt;
+      }
+      clampCam();
+    });
+  }
+  bindThumb(sbThumbH, 'h');
+  bindThumb(sbThumbV, 'v');
+  bindTrack(sbarH, 'h');
+  bindTrack(sbarV, 'v');
 
   setup();
   })();

@@ -103,3 +103,14 @@
 .g-info .go{color:#67e8f9;margin-left:10px;text-decoration:none;white-space:nowrap;}
 .g-info .go:hover{text-decoration:underline;}
 @media (max-width:640px){.og-pane{height:min(58vh,460px);}}
+
+
+/* 右侧竖向 / 底部横向滚动条 */
+.og-sbar{position:absolute;z-index:9;background:rgba(255,255,255,.05);border-radius:999em;display:none;}
+.og-sbar.on{display:block;}
+.og-sbar-v{right:6px;top:10px;bottom:10px;width:12px;}
+.og-sbar-h{left:10px;right:10px;bottom:6px;height:12px;}
+.og-sthumb{position:absolute;background:rgba(255,255,255,.34);border-radius:999em;cursor:pointer;transition:background .15s ease;}
+.og-sthumb:hover{background:rgba(255,255,255,.5);}
+.og-sbar-v .og-sthumb{left:0;right:0;height:40px;top:0;}
+.og-sbar-h .og-sthumb{top:0;bottom:0;width:40px;left:0;}
