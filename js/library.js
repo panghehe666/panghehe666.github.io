@@ -203,6 +203,66 @@
     if (q === 'graph' || q === 'notes') show(q);
   }
 
+  /* ---------- 搜索自动补全 ---------- */
+  var sugEl = null, sugItems = [], sugSel = 0, sugInput = null;
+
+  function sugHide() {
+    sugItems = []; sugSel = 0;
+    if (sugEl) sugEl.classList.remove('on');
+  }
+
+  function sugRender() {
+    if (!sugEl) return;
+    if (!sugItems.length) { sugEl.classList.remove('on'); return; }
+    sugEl.innerHTML = '<div class="kb-sug-hd">匹配 ' + sugItems.length + ' 项</div>' +
+      sugItems.map(function (it, i) {
+        if (it.k === 'note') {
+          return '<div class="kb-sug-item' + (i === sugSel ? ' on' : '') + '" data-i="' + i + '">' +
+            '<i class="fa fa-file-text-o"></i><span class="t">' + esc(it.p.t) + '</span>' +
+            '<span class="m">' + esc(fmtDate(it.p.d)) + '</span></div>';
+        }
+        return '<div class="kb-sug-item' + (i === sugSel ? ' on' : '') + '" data-i="' + i + '">' +
+          '<i class="fa fa-tag"></i><span class="t">#' + esc(it.t) + '</span>' +
+          '<span class="m">' + it.n + ' 篇</span></div>';
+      }).join('');
+    sugEl.classList.add('on');
+  }
+
+  function sugBuild(val) {
+    if (!sugEl) return;
+    var qq = String(val || '').trim().toLowerCase();
+    if (!qq) { sugHide(); return; }
+    var notes = [];
+    state.posts.forEach(function (p) {
+      if (String(p.t).toLowerCase().indexOf(qq) >= 0) notes.push({ k: 'note', p: p });
+    });
+    var tags = {};
+    state.posts.forEach(function (p) {
+      (p.g || []).forEach(function (t) {
+        if (String(t).toLowerCase().indexOf(qq) >= 0) tags[t] = (tags[t] || 0) + 1;
+      });
+    });
+    var tagList = Object.keys(tags).slice(0, 4).map(function (t) { return { k: 'tag', t: t, n: tags[t] }; });
+    sugItems = notes.slice(0, 5).concat(tagList);
+    sugSel = 0;
+    sugRender();
+  }
+
+  function sugChoose(i) {
+    var it = sugItems[i];
+    if (!it) return;
+    if (it.k === 'note') {
+      pushRecent(it.p);
+      location.href = it.p.u;
+      return;
+    }
+    state.tag = it.t;
+    state.q = '';
+    if (sugInput) sugInput.value = '';
+    render();
+    sugHide();
+  }
+
   function bind() {
     var root = app;
     root.addEventListener('click', function (e) {
@@ -217,6 +277,7 @@
       if (chip) {
         state.tag = chip.getAttribute('data-tag') || '';
         render();
+        sugHide();
         return;
       }
       var card = e.target.closest ? e.target.closest('.kb-note') : null;
@@ -228,13 +289,32 @@
     });
     var q = document.getElementById('kb-q');
     var timer;
+    /* 自动补全浮层 */
+    sugInput = q;
+    sugEl = document.createElement('div');
+    sugEl.className = 'kb-sug';
+    q.parentElement.appendChild(sugEl);
+    sugEl.addEventListener('mousedown', function (e) { e.preventDefault(); });
+    sugEl.addEventListener('click', function (e) {
+      var it = e.target.closest ? e.target.closest('.kb-sug-item') : null;
+      if (it) sugChoose(+it.getAttribute('data-i'));
+    });
     q.addEventListener('input', function () {
       clearTimeout(timer);
       timer = setTimeout(function () {
         state.q = q.value;
         renderList();
+        sugBuild(q.value);
       }, 120);
     });
+    q.addEventListener('keydown', function (e) {
+      if (!sugEl || !sugEl.classList.contains('on') || !sugItems.length) return;
+      if (e.key === 'ArrowDown') { e.preventDefault(); sugSel = (sugSel + 1) % sugItems.length; sugRender(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); sugSel = (sugSel - 1 + sugItems.length) % sugItems.length; sugRender(); }
+      else if (e.key === 'Enter') { e.preventDefault(); sugChoose(sugSel); }
+      else if (e.key === 'Escape') { sugHide(); }
+    });
+    q.addEventListener('blur', function () { setTimeout(sugHide, 180); });
     document.getElementById('kb-sort').addEventListener('change', function (e) {
       state.sort = e.target.value;
       renderList();
