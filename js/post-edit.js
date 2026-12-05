@@ -225,6 +225,37 @@
     return htmlLines >= 2 && htmlLines > mdLines && htmlLines / total >= 0.5;
   }
 
+  /* 工具栏:相册选择器 + 光标插入 */
+  var peFileInput = null;
+  function pickFiles() {
+    if (!peFileInput) {
+      peFileInput = document.createElement('input');
+      peFileInput.type = 'file';
+      peFileInput.accept = 'image/*,.pdf,.txt,.md,.markdown,.zip,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.apk';
+      peFileInput.multiple = true;
+      peFileInput.style.display = 'none';
+      document.body.appendChild(peFileInput);
+      peFileInput.addEventListener('change', function () {
+        var fs = peFileInput.files;
+        peFileInput.value = '';
+        if (fs && fs.length) uploadFiles(fs);
+      });
+    }
+    peFileInput.click();
+  }
+  function insertMd(text) {
+    try {
+      if (typeof vd !== 'undefined' && vd && typeof vd.insertValue === 'function') {
+        vd.insertValue(text);
+      } else if (taEl) {
+        var a = taEl.selectionStart || 0, b = taEl.selectionEnd || 0, v = taEl.value;
+        taEl.value = v.slice(0, a) + text + v.slice(b);
+        taEl.selectionStart = taEl.selectionEnd = a + text.length;
+      }
+      markDirty();
+    } catch (e) {}
+  }
+
   /* ---------------- Vditor(IR 即时渲染) ---------------- */
   var taEl = null;
   function initEditor(value) {
@@ -247,8 +278,27 @@
       height: h,
       cache: { enable: false },
       toolbar: [
-        'upload', 'undo', 'redo', '|',
+        {
+          name: 'gallery',
+          tip: '插入图片/文件（相册）',
+          icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="2.6"/><circle cx="8.6" cy="10" r="1.7"/><path d="M20.4 15.6l-4.6-4.6-7.4 7.4"/></svg>',
+          click: function () { pickFiles(); }
+        },
+        'undo', 'redo', '|',
         'headings', 'bold', 'italic', 'strike', 'link', '|',
+        {
+          name: 'toc',
+          tip: '插入目录 [toc]',
+          icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.4" cy="6" r="1.1"/><circle cx="4.4" cy="12" r="1.1"/><circle cx="4.4" cy="18" r="1.1"/></svg>',
+          click: function () { insertMd('[toc]\n\n'); }
+        },
+        {
+          name: 'wikilink',
+          tip: '插入双链 [[ ]]',
+          icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 4H5v16h3.5"/><path d="M15.5 4H19v16h-3.5"/></svg>',
+          click: function () { insertMd('[['); }
+        },
+        '|',
         'list', 'ordered-list', 'check', 'quote', 'line', 'code', 'inline-code', '|',
         'table', '|',
         'edit-mode', 'preview', 'fullscreen'
