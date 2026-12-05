@@ -57,6 +57,14 @@ header-img: "img/bg-little-universe.jpg"
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
         </button>
         <input class="og-q" id="og-q" type="search" placeholder="按标题搜索，回车定位" autocomplete="off" spellcheck="false">
+        <div class="og-zoom">
+          <button type="button" class="og-zbtn" id="og-zoomin" aria-label="放大">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          </button>
+          <button type="button" class="og-zbtn" id="og-zoomout" aria-label="缩小">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"/></svg>
+          </button>
+        </div>
         <div class="og-sbar og-sbar-v" id="og-sbar-v"><div class="og-sthumb" id="og-sthumb-v"></div></div>
         <div class="og-sbar og-sbar-h" id="og-sbar-h"><div class="og-sthumb" id="og-sthumb-h"></div></div>
         <div class="g-info" id="g-info">悬浮或点击节点查看详情；拖动节点；拖拽空白移动画布；双击居中。</div>
@@ -78,20 +86,21 @@ window.__phhGraphBoot = function () {
   var info = document.getElementById('g-info');
   var qIn = document.getElementById('og-q');
   var ctx = cv.getContext('2d');
-  var W = 0, H = 0, dpr = 1, ax = 0, ay = 0, alpha = 1;
+  var W = 0, H = 0, dpr = 1, zoom = 1, ax = 0, ay = 0, alpha = 1;
   var nodes = [], links = [], hover = null, drag = null, panning = false;
   var moved = 0, lastX = 0, lastY = 0, downNode = null, searchQ = '';
   var sbarV = document.getElementById('og-sbar-v'), sbThumbV = document.getElementById('og-sthumb-v');
   var sbarH = document.getElementById('og-sbar-h'), sbThumbH = document.getElementById('og-sthumb-h');
-  var sbBounds = null, sbDrag = null;
-  var NODE_COL = '#8b7cf6', BG = '#10131c';
+  var sbDrag = null, sbBounds = null, pts = {}, pDist = 0;
+  var NODE_COL = '#8b7cf6', BG = '#10131c', ZMIN = 0.35, ZMAX = 3.2;
 
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
   function esc(s) {
     return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
   function shortLabel(s) {
     s = String(s || '');
-    return s.length > 12 ? s.slice(0, 12) + '…' : s;
+    return s.length > 14 ? s.slice(0, 14) + '…' : s;
   }
 
   function setup() {
@@ -159,26 +168,25 @@ window.__phhGraphBoot = function () {
       var l = links[i], sa = nodes[l.s], ta = nodes[l.t];
       var dx = ta.x - sa.x, dy = ta.y - sa.y;
       var d = Math.sqrt(dx * dx + dy * dy) || 1;
-      var f = (d - 120) * 0.02 * alpha;
+      var f = (d - 110) * 0.02 * alpha;
       sa.fx += dx / d * f; sa.fy += dy / d * f;
       ta.fx -= dx / d * f; ta.fy -= dy / d * f;
     }
+    var vcx = (W / 2 - ax) / zoom, vcy = (H / 2 - ay) / zoom;
     for (i = 0; i < nodes.length; i++) {
       n = nodes[i];
-      n.fx += (W / 2 - n.x) * 0.0018 * alpha;
-      n.fy += (H / 2 - n.y) * 0.0018 * alpha;
+      n.fx += (vcx - n.x) * 0.0022 * alpha;
+      n.fy += (vcy - n.y) * 0.0022 * alpha;
       if (n === drag) { n.vx = 0; n.vy = 0; continue; }
       n.vx = (n.vx + n.fx) * 0.82;
       n.vy = (n.vy + n.fy) * 0.82;
       n.x += n.vx; n.y += n.vy;
-      if (n.x < 20) n.x = 20; else if (n.x > W - 20) n.x = W - 20;
-      if (n.y < 20) n.y = 20; else if (n.y > H - 20) n.y = H - 20;
     }
     alpha *= 0.992;
     if (alpha < 0.012) alpha = 0.012;
   }
 
-  function rOf(n) { return 8.5 + Math.min(n.deg, 10) * 1.6; }
+  function rOf(n) { return 5.5 + Math.min(n.deg, 12) * 0.5; }
 
   function linked(a, b) {
     for (var i = 0; i < links.length; i++) {
@@ -188,12 +196,64 @@ window.__phhGraphBoot = function () {
     return false;
   }
 
+  function contentBounds() {
+    if (!nodes.length) return null;
+    var M = 170, x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    nodes.forEach(function (n) {
+      var r = rOf(n) + 40;
+      if (n.x - r < x0) x0 = n.x - r;
+      if (n.x + r > x1) x1 = n.x + r;
+      if (n.y - r < y0) y0 = n.y - r;
+      if (n.y + r > y1) y1 = n.y + r;
+    });
+    return { x0: x0 - M, x1: x1 + M, y0: y0 - M, y1: y1 + M };
+  }
+
+  function clampCam() {
+    var cb = contentBounds();
+    if (!cb) return;
+    var vw = W / zoom, vh = H / zoom;
+    var wl = -ax / zoom, wt = -ay / zoom;
+    wl = (cb.x1 - cb.x0 < vw) ? (cb.x0 + cb.x1) / 2 - vw / 2 : clamp(wl, cb.x0, cb.x1 - vw);
+    wt = (cb.y1 - cb.y0 < vh) ? (cb.y0 + cb.y1) / 2 - vh / 2 : clamp(wt, cb.y0, cb.y1 - vh);
+    ax = -wl * zoom;
+    ay = -wt * zoom;
+  }
+
+  function updateScrollbars() {
+    var cb = contentBounds();
+    sbBounds = cb;
+    if (!cb) return;
+    var vw = W / zoom, vh = H / zoom;
+    var wl = -ax / zoom, wt = -ay / zoom;
+    var trackW = sbarH.clientWidth || 1, trackH = sbarV.clientHeight || 1;
+    var rX = cb.x1 - cb.x0, rY = cb.y1 - cb.y0;
+    var tw = rX > vw ? Math.max(36, trackW * vw / rX) : trackW;
+    var ph = rX > vw ? (wl - cb.x0) / (rX - vw) * (trackW - tw) : 0;
+    sbThumbH.style.width = tw + 'px';
+    sbThumbH.style.transform = 'translateX(' + clamp(ph, 0, Math.max(0, trackW - tw)) + 'px)';
+    var th = rY > vh ? Math.max(36, trackH * vh / rY) : trackH;
+    var pv = rY > vh ? (wt - cb.y0) / (rY - vh) * (trackH - th) : 0;
+    sbThumbV.style.height = th + 'px';
+    sbThumbV.style.transform = 'translateY(' + clamp(pv, 0, Math.max(0, trackH - th)) + 'px)';
+  }
+
+  function zoomAt(f, cx, cy) {
+    var z1 = clamp(zoom * f, ZMIN, ZMAX);
+    var k = z1 / zoom;
+    ax = cx - (cx - ax) * k;
+    ay = cy - (cy - ay) * k;
+    zoom = z1;
+    clampCam();
+  }
+
   function render() {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = BG;
     ctx.fillRect(0, 0, W, H);
     ctx.save();
     ctx.translate(ax, ay);
+    ctx.scale(zoom, zoom);
     var searching = !!searchQ;
     var match = {};
     if (searching) nodes.forEach(function (n) { if (n.t.toLowerCase().indexOf(searchQ) >= 0) match[n.id] = true; });
@@ -225,7 +285,6 @@ window.__phhGraphBoot = function () {
       ctx.strokeStyle = 'rgba(255,255,255,.8)';
       ctx.lineWidth = isH ? 2 : 1;
       ctx.stroke();
-      /* 标题在节点上方 */
       ctx.globalAlpha = dim ? 0.1 : (isH ? 1 : 0.9);
       ctx.fillStyle = '#e7ecf3';
       ctx.font = '11px -apple-system,"Segoe UI","PingFang SC",sans-serif';
@@ -244,11 +303,11 @@ window.__phhGraphBoot = function () {
 
   function toWorld(e) {
     var rect = cv.getBoundingClientRect();
-    return { x: e.clientX - rect.left - ax, y: e.clientY - rect.top - ay };
+    return { x: (e.clientX - rect.left - ax) / zoom, y: (e.clientY - rect.top - ay) / zoom };
   }
   function hitNode(x, y) {
     for (var i = nodes.length - 1; i >= 0; i--) {
-      var n = nodes[i], r = rOf(n) + 7;
+      var n = nodes[i], r = rOf(n) + 8;
       var dx = x - n.x, dy = y - n.y;
       if (dx * dx + dy * dy <= r * r) return n;
     }
@@ -274,43 +333,79 @@ window.__phhGraphBoot = function () {
       downNode = n; drag = n;
       n.vx = 0; n.vy = 0;
       alpha = Math.max(alpha, 0.4);
-      if (cv.setPointerCapture) cv.setPointerCapture(e.pointerId);
     } else {
       panning = true;
-      if (cv.setPointerCapture) cv.setPointerCapture(e.pointerId);
     }
+    pts[e.pointerId] = e;
+    if (cv.setPointerCapture) cv.setPointerCapture(e.pointerId);
     cv.classList.add('drag');
   });
   cv.addEventListener('pointermove', function (e) {
     var p = toWorld(e);
+    if (Object.keys(pts).length >= 2) {
+      pts[e.pointerId] = e;
+      var ids = Object.keys(pts);
+      var a = pts[ids[0]], b = pts[ids[1]];
+      var rect = cv.getBoundingClientRect();
+      var dNow = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+      if (dNow > 0 && pDist > 0) {
+        var mx = (a.clientX + b.clientX) / 2 - rect.left;
+        var my = (a.clientY + b.clientY) / 2 - rect.top;
+        zoomAt(dNow / pDist, mx, my);
+      }
+      pDist = dNow;
+      return;
+    }
     moved += Math.abs(p.x - lastX) + Math.abs(p.y - lastY);
     if (drag) {
-      drag.x = p.x; drag.y = p.y;
+      var wl = (0 - ax) / zoom, wr = (W - ax) / zoom, wt = (0 - ay) / zoom, wb = (H - ay) / zoom;
+      drag.x = clamp(p.x, wl + 10, wr - 10);
+      drag.y = clamp(p.y, wt + 10, wb - 10);
       alpha = Math.max(alpha, 0.3);
       lastX = p.x; lastY = p.y;
     } else if (panning) {
-      ax += p.x - lastX; ay += p.y - lastY;
-      lastX = p.x; lastY = p.y;
+      ax += e.movementX || 0; ay += e.movementY || 0;
+      if (!e.movementX) {
+        var rect2 = cv.getBoundingClientRect();
+        ax = e.clientX - rect2.left - p.x * zoom;
+        ay = e.clientY - rect2.top - p.y * zoom;
+      }
       clampCam();
     } else {
       var n = hitNode(p.x, p.y);
       if (n !== hover) { hover = n; showInfo(n); }
     }
   });
-  cv.addEventListener('pointerup', function () {
+  cv.addEventListener('pointerup', function (e) {
+    delete pts[e.pointerId];
+    if (Object.keys(pts).length < 2) pDist = 0;
     if (drag) {
       var n = hitNode(lastX, lastY);
       if (n === downNode && moved < 8 && n.u) window.open(n.u, '_blank');
       drag = null; downNode = null;
     }
     panning = false;
-    cv.classList.remove('drag');
+    if (Object.keys(pts).length < 2) cv.classList.remove('drag');
   });
-  cv.addEventListener('pointercancel', function () { drag = null; panning = false; cv.classList.remove('drag'); });
-  cv.addEventListener('pointerleave', function () { if (!drag) { hover = null; showInfo(null); } });
-  cv.addEventListener('dblclick', function () { ax = 0; ay = 0; });
+  cv.addEventListener('pointercancel', function (e) {
+    delete pts[e.pointerId];
+    if (Object.keys(pts).length < 2) pDist = 0;
+    drag = null; panning = false;
+    if (Object.keys(pts).length < 2) cv.classList.remove('drag');
+  });
+  cv.addEventListener('pointerleave', function () {
+    if (!drag) { hover = null; showInfo(null); }
+  });
+  cv.addEventListener('wheel', function (e) {
+    e.preventDefault();
+    var rect = cv.getBoundingClientRect();
+    zoomAt(e.deltaY < 0 ? 1.18 : 1 / 1.18, e.clientX - rect.left, e.clientY - rect.top);
+  }, { passive: false });
+  cv.addEventListener('dblclick', function () { ax = 0; ay = 0; zoom = 1; clampCam(); });
 
-  /* 搜索框:过滤高亮,回车定位 */
+  document.getElementById('og-zoomin').addEventListener('click', function () { zoomAt(1.35, W / 2, H / 2); });
+  document.getElementById('og-zoomout').addEventListener('click', function () { zoomAt(1 / 1.35, W / 2, H / 2); });
+
   document.getElementById('og-search').addEventListener('click', function () {
     qIn.classList.add('on');
     qIn.focus();
@@ -322,8 +417,8 @@ window.__phhGraphBoot = function () {
     if (e.key === 'Enter' && searchQ) {
       for (var i = 0; i < nodes.length; i++) {
         if (nodes[i].t.toLowerCase().indexOf(searchQ) >= 0) {
-          ax = W / 2 - nodes[i].x;
-          ay = H / 2 - nodes[i].y;
+          ax = W / 2 - nodes[i].x * zoom;
+          ay = H / 2 - nodes[i].y * zoom;
           clampCam();
           break;
         }
@@ -338,46 +433,7 @@ window.__phhGraphBoot = function () {
     searchQ = '';
   });
 
-  /* 滚动条:右侧竖向 / 底部横向 */
-  function contentBounds() {
-    if (!nodes.length) return null;
-    var M = 150, x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
-    nodes.forEach(function (n) {
-      var r = rOf(n) + 30;
-      if (n.x - r < x0) x0 = n.x - r;
-      if (n.x + r > x1) x1 = n.x + r;
-      if (n.y - r < y0) y0 = n.y - r;
-      if (n.y + r > y1) y1 = n.y + r;
-    });
-    return { x0: x0 - M, x1: x1 + M, y0: y0 - M, y1: y1 + M };
-  }
-
-  function clampCam() {
-    var cb = contentBounds();
-    if (!cb) return;
-    var wl = -ax, wt = -ay;
-    wl = (cb.x1 - cb.x0 < W) ? (cb.x0 + cb.x1) / 2 - W / 2 : Math.max(cb.x0, Math.min(wl, cb.x1 - W));
-    wt = (cb.y1 - cb.y0 < H) ? (cb.y0 + cb.y1) / 2 - H / 2 : Math.max(cb.y0, Math.min(wt, cb.y1 - H));
-    ax = -wl; ay = -wt;
-  }
-
-  function updateScrollbars() {
-    var cb = contentBounds();
-    sbBounds = cb;
-    if (!cb) { sbarV.classList.remove('on'); sbarH.classList.remove('on'); return; }
-    sbarH.classList.add('on'); sbarV.classList.add('on');
-    var rangeX = cb.x1 - cb.x0, rangeY = cb.y1 - cb.y0;
-    var trackW = sbarH.clientWidth, trackH = sbarV.clientHeight;
-    var twH = rangeX > W + 1 ? Math.max(36, trackW * W / rangeX) : trackW;
-    var posH = rangeX > W + 1 ? (-ax - cb.x0) / (rangeX - W) * (trackW - twH) : 0;
-    sbThumbH.style.width = twH + 'px';
-    sbThumbH.style.transform = 'translateX(' + Math.max(0, Math.min(posH, trackW - twH)) + 'px)';
-    var thV = rangeY > H + 1 ? Math.max(36, trackH * H / rangeY) : trackH;
-    var posV = rangeY > H + 1 ? (-ay - cb.y0) / (rangeY - H) * (trackH - thV) : 0;
-    sbThumbV.style.height = thV + 'px';
-    sbThumbV.style.transform = 'translateY(' + Math.max(0, Math.min(posV, trackH - thV)) + 'px)';
-  }
-
+  /* 滚动条拖动与轨道跳转 */
   function bindThumb(el, kind) {
     el.addEventListener('pointerdown', function (e) {
       e.preventDefault();
@@ -393,17 +449,17 @@ window.__phhGraphBoot = function () {
         var track = sbarH.getBoundingClientRect();
         var usable = track.width - tw;
         if (usable <= 0) return;
-        var p0 = Math.max(0, Math.min(e.clientX - track.left - tw / 2, usable));
-        var wl = cb.x0 + (p0 / usable) * (cb.x1 - cb.x0 - W);
-        ax = -wl;
+        var p0 = clamp(e.clientX - track.left - tw / 2, 0, usable);
+        var wl = cb.x0 + (p0 / usable) * (cb.x1 - cb.x0 - W / zoom);
+        ax = -wl * zoom;
       } else {
         var th = sbThumbV.offsetHeight || 0;
         var track2 = sbarV.getBoundingClientRect();
         var usable2 = track2.height - th;
         if (usable2 <= 0) return;
-        var p2 = Math.max(0, Math.min(e.clientY - track2.top - th / 2, usable2));
-        var wt = cb.y0 + (p2 / usable2) * (cb.y1 - cb.y0 - H);
-        ay = -wt;
+        var p2 = clamp(e.clientY - track2.top - th / 2, 0, usable2);
+        var wt = cb.y0 + (p2 / usable2) * (cb.y1 - cb.y0 - H / zoom);
+        ay = -wt * zoom;
       }
       clampCam();
     });
@@ -417,11 +473,11 @@ window.__phhGraphBoot = function () {
       if (!cb) return;
       var rect = el.getBoundingClientRect();
       if (kind === 'h') {
-        var wl = cb.x0 + ((e.clientX - rect.left) / Math.max(1, rect.width)) * (cb.x1 - cb.x0) - W / 2;
-        ax = -wl;
+        var wl = cb.x0 + ((e.clientX - rect.left) / Math.max(1, rect.width)) * (cb.x1 - cb.x0) - (W / zoom) / 2;
+        ax = -wl * zoom;
       } else {
-        var wt = cb.y0 + ((e.clientY - rect.top) / Math.max(1, rect.height)) * (cb.y1 - cb.y0) - H / 2;
-        ay = -wt;
+        var wt = cb.y0 + ((e.clientY - rect.top) / Math.max(1, rect.height)) * (cb.y1 - cb.y0) - (H / zoom) / 2;
+        ay = -wt * zoom;
       }
       clampCam();
     });
