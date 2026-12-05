@@ -41,7 +41,8 @@
     web: 'phh_ai_web',
     hist: 'phh_ai_hist',
     sessions: 'phh_ai_sessions',
-    cur: 'phh_ai_cur'
+    cur: 'phh_ai_cur',
+    think: 'phh_ai_think'
   };
   /* 两家模型都直连官方接口(均已验证允许浏览器跨域);
      节能/强爽模式与模型无关,控制的是给多少博客上下文 */
@@ -69,6 +70,31 @@
     }
   };
   var MORE_RE = /\[\[MORE\]\]/g;
+
+  /* ---------- 思考档位:关 / 低 / 高 / 最高 ---------- */
+  var THINK = [
+    { k: 'off',  label: '关',   tip: '思考：关闭（直接给结论，不展示思考过程）' },
+    { k: 'low',  label: '低',   tip: '思考：低（快速判断，简短作答）' },
+    { k: 'high', label: '高',   tip: '思考：高（完整分析后再回答）' },
+    { k: 'max',  label: '最高', tip: '思考：最高（多角度推演、自我校验）' }
+  ];
+  function thinkLevel() {
+    var v = lsGet(LS.think) || 'high';
+    for (var i = 0; i < THINK.length; i++) if (THINK[i].k === v) return v;
+    return 'high';
+  }
+  function thinkInfo() {
+    var k = thinkLevel();
+    for (var i = 0; i < THINK.length; i++) if (THINK[i].k === k) return THINK[i];
+    return THINK[2];
+  }
+  function thinkDirective() {
+    var k = thinkLevel();
+    if (k === 'off') return '思考强度：关闭。直接给出最终答案，不要输出任何思考过程、推理步骤或自检。';
+    if (k === 'low') return '思考强度：低。快速判断问题后简短作答，不展开推理。';
+    if (k === 'max') return '思考强度：最高。回答前多角度推演并自我校验，确保结论可靠，允许更充分的分析。';
+    return '思考强度：高。先完整分析问题与资料，再给出结论。';
+  }
 
   /* ---------------- 长期记忆(实现在 js/ai-memory.js,仿豆包) ----------------
      结构化条目 + 冲突合并 + 按相关度注入;白嫖模式不读不写。 */
@@ -174,6 +200,7 @@
       hello = $('ai-hello'), chipsEl = $('ai-chips'), thread = $('ai-thread'),
       input = $('ai-input'), sendBtn = $('ai-send'), modelBtn = $('ai-model'),
       modelName = $('ai-model-name'), modeBtn = $('ai-mode'), modeName = $('ai-mode-name'),
+      thinkBtn = $('ai-think'), thinkName = $('ai-think-name'),
       tipEl = $('ai-tip'), micBtn = $('ai-mic'),
       warn = $('ai-warn'), warnBtn = $('ai-warn-btn'),
       sheetSet = $('ai-sheet-set'), sheetHist = $('ai-sheet-hist'), sheetMem = $('ai-sheet-mem'),
@@ -726,6 +753,7 @@
     s.push('用户消息里如果附带【长期记忆·关于用户】,那是你以前对话记住的偏好,回答时自然照顾到,但不要逐条复述,也不要因此改变自己的回答方式。');
     s.push('如果提供了工具(如 web_search),需要实时信息时直接调用它,不要自称"不能联网"。');
     s.push('用过联网搜索的话,在回答末尾单独列出参考来源,每行一个:[[SRC:标题|网址]](3~6 条,网址必须来自搜索结果)。');
+    s.push(thinkDirective());
     return s.join('\n');
   }
 
@@ -782,6 +810,7 @@
                '但如果提问的人明显不是本人(比如自称访客),只说"这部分是私密内容,不方便展开"。');
       }
     }
+    s.push(thinkDirective());
     return s.join('\n');
   }
 
@@ -894,6 +923,7 @@
 
   var REASON_OPEN = true, REASON_T0 = 0, REASON_T1 = 0;
   function render(node, text, reason, hits, done) {
+    if (reason && thinkLevel() === 'off') reason = '';
     var html = '';
     if (reason) {
       var secs = 0;
@@ -1274,7 +1304,7 @@
           .concat(history)
           .concat(freeToolMsgs)
           .concat([{ role: 'user', content: furi }]);
-        var fmaxTok = cfg().provider === 'kimi' ? 4000 : 2600;
+        var fmaxTok = (cfg().provider === 'kimi' ? 4000 : 2600) * (thinkLevel() === 'max' ? 1.5 : 1);
         var fpayload = { model: cfg().model.id, messages: fmessages, stream: true, max_tokens: fmaxTok };
         if (cfg().model.id === 'deepseek-flash') fpayload.temperature = 1.0;
         if (!freeToolsOff && freeDepth < 3 && window.PHAITOOLS && window.PHAITOOLS.list) {
@@ -1440,7 +1470,7 @@
             .concat([{ role: 'user', content: uc }]);
 
           /* Kimi 是推理模型,思考过程也占 max_tokens,多给一些余量 */
-          var maxTok = cfg().provider === 'kimi' ? (eco ? 1600 : 2600) : (eco ? 800 : 1400);
+          var maxTok = (cfg().provider === 'kimi' ? (eco ? 1600 : 2600) : (eco ? 800 : 1400)) * (thinkLevel() === 'max' ? 1.5 : 1);
           var payload = { model: cfg().model.id, messages: messages, stream: true, max_tokens: maxTok };
           if (cfg().model.id === 'deepseek-flash') payload.temperature = 1.0;
           /* 动态工具:注册表里有什么就给模型什么(白嫖模式不挂工具,保持隔离) */
@@ -2046,6 +2076,25 @@
     syncModel();
   }
   modeBtn.addEventListener('click', cycleMode);
+
+  /* 思考档位按钮 */
+  function syncThink() {
+    if (!thinkBtn) return;
+    var t = thinkInfo();
+    if (thinkName) thinkName.textContent = t.label;
+    thinkBtn.title = t.tip;
+    thinkBtn.classList.toggle('on', thinkLevel() !== 'off');
+  }
+  function cycleThink() {
+    var k = thinkLevel(), idx = 0;
+    for (var i = 0; i < THINK.length; i++) if (THINK[i].k === k) idx = i;
+    lsSet(LS.think, THINK[(idx + 1) % THINK.length].k);
+    syncThink();
+  }
+  if (thinkBtn) {
+    thinkBtn.addEventListener('click', cycleThink);
+    syncThink();
+  }
 
   /* 新对话首屏 hero:＋新对话 / 点击输入 / 模式 / 模型 */
   var heroPlus = $('ai-hero-plus'), heroInput = $('ai-hero-input'), heroSend = $('ai-hero-send'),
