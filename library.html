@@ -87,7 +87,8 @@ window.__phhGraphBoot = function () {
   var tip = document.getElementById('og-tip');
   var qIn = document.getElementById('og-q');
   var ctx = cv.getContext('2d');
-  var W = 0, H = 0, dpr = 1, zoom = 1, ax = 0, ay = 0, alpha = 1;
+  var W = 0, H = 0, dpr = 1, zoom = 1.15, ax = 0, ay = 0, alpha = 1;
+  var ZOOM0 = 1.15;
   var nodes = [], links = [], hover = null, drag = null, panning = false;
   var moved = 0, lastX = 0, lastY = 0, downNode = null, searchQ = '';
   var pts = {}, pDist = 0, cam = null;
@@ -186,8 +187,8 @@ window.__phhGraphBoot = function () {
       n.fx += (W / 2 - n.x) * 0.0018 * alpha;
       n.fy += (H / 2 - n.y) * 0.0018 * alpha;
       if (n === drag) { n.vx = 0; n.vy = 0; continue; }
-      n.vx = (n.vx + n.fx) * 0.82;
-      n.vy = (n.vy + n.fy) * 0.82;
+      n.vx = (n.vx + n.fx) * 0.85;
+      n.vy = (n.vy + n.fy) * 0.85;
       n.x += n.vx; n.y += n.vy;
       if (n.x < 20) n.x = 20; else if (n.x > W - 20) n.x = W - 20;
       if (n.y < 20) n.y = 20; else if (n.y > H - 20) n.y = H - 20;
@@ -210,7 +211,7 @@ window.__phhGraphBoot = function () {
     }
   }
 
-  function rOf(n) { return 4 + Math.min(n.deg, 14) * 0.45; }
+  function rOf(n) { return 5 + Math.min(n.deg, 14) * 0.5; }
 
   function linked(a, b) {
     for (var i = 0; i < links.length; i++) {
@@ -267,14 +268,14 @@ window.__phhGraphBoot = function () {
       ctx.fill();
     }
     /* 节点标题 */
-    ctx.font = '10.5px -apple-system,"Segoe UI","PingFang SC",sans-serif';
+    ctx.font = '11px -apple-system,"Segoe UI","PingFang SC",sans-serif';
     ctx.textAlign = 'center';
     for (i = 0; i < nodes.length; i++) {
       var n2 = nodes[i];
       if (n2.av < 0.05) continue;
       ctx.globalAlpha = n2.av * (hover === n2 ? 1 : 0.88);
       ctx.fillStyle = '#c9d1de';
-      ctx.fillText(shortLabel(n2.t), n2.x, n2.y + rOf(n2) + 13);
+      ctx.fillText(shortLabel(n2.t), n2.x, n2.y + rOf(n2) + 14);
     }
     ctx.globalAlpha = 1;
     ctx.restore();
@@ -294,6 +295,9 @@ window.__phhGraphBoot = function () {
       var n = nodes[i], r = rOf(n) + 8;
       var dx = x - n.x, dy = y - n.y;
       if (dx * dx + dy * dy <= r * r) return n;
+      /* 标题文字区域也可命中拖动 */
+      var lw = shortLabel(n.t).length * 6.2 + 16;
+      if (Math.abs(dx) <= lw / 2 && dy >= -r - 4 && dy <= r + 20) return n;
     }
     return null;
   }
@@ -320,6 +324,14 @@ window.__phhGraphBoot = function () {
     ax = cx - (cx - ax) * k;
     ay = cy - (cy - ay) * k;
     zoom = nz;
+  }
+
+  /* 以屏幕中心为锚点缩放(按钮/键盘用),避免放大后节点漂出视野 */
+  function zoomTo(f) {
+    var z1 = clamp(zoom * f, 0.25, 4);
+    var k = z1 / zoom;
+    var cx = W / 2, cy = H / 2;
+    tweenCam(cx - (cx - ax) * k, cy - (cy - ay) * k, z1);
   }
 
   cv.addEventListener('pointerdown', function (e) {
@@ -382,8 +394,8 @@ window.__phhGraphBoot = function () {
       var n = hitNode(lastX, lastY);
       if (n === downNode && moved < 8 && n.u) window.open(n.u, '_blank');
       else if (downNode) {
-        downNode.vx = clamp(dragVX, -6, 6);
-        downNode.vy = clamp(dragVY, -6, 6);
+        downNode.vx = clamp(dragVX, -8, 8);
+        downNode.vy = clamp(dragVY, -8, 8);
         alpha = Math.max(alpha, 0.5);
       }
       drag = null; downNode = null;
@@ -403,7 +415,7 @@ window.__phhGraphBoot = function () {
   cv.addEventListener('wheel', function (e) {
     e.preventDefault();
     var rect = cv.getBoundingClientRect();
-    zoomAt(e.deltaY < 0 ? 1.12 : 1 / 1.12, e.clientX - rect.left, e.clientY - rect.top);
+    zoomAt(e.deltaY < 0 ? 1.18 : 1 / 1.18, e.clientX - rect.left, e.clientY - rect.top);
   }, { passive: false });
 
   document.getElementById('og-search').addEventListener('click', function () {
@@ -431,25 +443,29 @@ window.__phhGraphBoot = function () {
     searchQ = '';
   });
   document.getElementById('og-center').addEventListener('click', function () {
-    tweenCam(0, 0, 1);
+    tweenCam(0, 0, ZOOM0);
+  });
+  /* 双击空白处回到默认视角(参考旧版交互) */
+  cv.addEventListener('dblclick', function () {
+    tweenCam(0, 0, ZOOM0);
   });
   document.getElementById('og-zoomin').addEventListener('click', function () {
-    tweenCam(ax, ay, zoom * 1.25);
+    zoomTo(1.35);
   });
   document.getElementById('og-zoomout').addEventListener('click', function () {
-    tweenCam(ax, ay, zoom / 1.25);
+    zoomTo(1 / 1.35);
   });
 
   /* 键盘:方向键平移、+/- 缩放 */
   document.addEventListener('keydown', function (e) {
     if (!graphVisible()) return;
     if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
-    if (e.key === 'ArrowUp') { e.preventDefault(); tweenCam(ax, ay + 80, zoom); }
-    else if (e.key === 'ArrowDown') { e.preventDefault(); tweenCam(ax, ay - 80, zoom); }
-    else if (e.key === 'ArrowLeft') { e.preventDefault(); tweenCam(ax + 80, ay, zoom); }
-    else if (e.key === 'ArrowRight') { e.preventDefault(); tweenCam(ax - 80, ay, zoom); }
-    else if (e.key === '+' || e.key === '=') { e.preventDefault(); tweenCam(ax, ay, zoom * 1.25); }
-    else if (e.key === '-' || e.key === '_') { e.preventDefault(); tweenCam(ax, ay, zoom / 1.25); }
+    if (e.key === 'ArrowUp') { e.preventDefault(); tweenCam(ax, ay + 110, zoom); }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); tweenCam(ax, ay - 110, zoom); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); tweenCam(ax + 110, ay, zoom); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); tweenCam(ax - 110, ay, zoom); }
+    else if (e.key === '+' || e.key === '=') { e.preventDefault(); zoomTo(1.35); }
+    else if (e.key === '-' || e.key === '_') { e.preventDefault(); zoomTo(1 / 1.35); }
   });
 
   setup();
