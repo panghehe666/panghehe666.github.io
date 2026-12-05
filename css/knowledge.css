@@ -106,6 +106,8 @@
   border-radius:8px;padding:5px 11px;font-size:12px;line-height:1.5;color:#e2e7f0;white-space:nowrap;max-width:72%;
   overflow:hidden;text-overflow:ellipsis;}
 .og-tip.on{display:block;}
+.og-tip .t{font-weight:600;}
+.og-tip .m{color:#9aa4b8;font-size:11px;margin-top:2px;}
 
 /* ---------- 搜索自动补全（仿问答面板的文章提示菜单） ---------- */
 .kb-sug{display:none;position:absolute;z-index:70;left:0;right:0;top:calc(100% + 6px);
