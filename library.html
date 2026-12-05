@@ -6,7 +6,7 @@ permalink: /library/
 header-img: "img/bg-little-universe.jpg"
 ---
 
-<link rel="stylesheet" href="{{ '/css/knowledge.css' | prepend: site.baseurl }}?v=20261205d">
+<link rel="stylesheet" href="{{ '/css/knowledge.css' | prepend: site.baseurl }}?v={{ site.time | date: '%Y%m%d%H%M' }}">
 
 <div markdown="0">
   <div class="kb-app" id="kb-app">
@@ -68,7 +68,7 @@ header-img: "img/bg-little-universe.jpg"
     </div>
   </div>
 </div>
-<script src="{{ '/js/library.js' | prepend: site.baseurl }}?v=20261205e" defer></script>
+<script src="{{ '/js/library.js' | prepend: site.baseurl }}?v={{ site.time | date: '%Y%m%d%H%M' }}" defer></script>
 <script>
 /* 链图懒加载:Obsidian 风格 —— 单色小圆点节点(无文字)、灰色细线、悬停高亮并显示标题、滚轮/双指缩放 */
 window.__phhGraphBoot = function () {
