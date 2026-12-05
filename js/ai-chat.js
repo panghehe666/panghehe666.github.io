@@ -38,6 +38,7 @@
     deep: 'phh_ai_deep',
     model: 'phh_ai_model',
     mode: 'phh_ai_mode',
+    thinking: 'phh_ai_thinking',
     web: 'phh_ai_web',
     hist: 'phh_ai_hist',
     sessions: 'phh_ai_sessions',
@@ -167,6 +168,26 @@
     };
   }
   function ready() { var c = cfg(); return !!(c.key || c.proxy); }
+
+  /* 思考档位保留界面约定的 higt 拼写,请求时映射为 API 的 high。 */
+  function thinkingLevel() {
+    var level = lsGet(LS.thinking) || 'higt';
+    return /^(off|low|higt|max)$/.test(level) ? level : 'higt';
+  }
+  function applyThinking(payload) {
+    var c = cfg(), level = thinkingLevel();
+    if (c.provider === 'ds') {
+      payload.thinking = { type: level === 'off' ? 'disabled' : 'enabled' };
+      if (level !== 'off') payload.reasoning_effort = level === 'higt' ? 'high' : level;
+    } else if (c.model.id === 'kimi-k2.6') {
+      /* K2.6 支持思考开关,但不支持 reasoning_effort。 */
+      payload.thinking = { type: level === 'off' ? 'disabled' : 'enabled' };
+    } else if (c.provider === 'kimi') {
+      /* K3 系列始终思考,off 按官方允许的最低档 low 处理。 */
+      payload.reasoning_effort = level === 'max' ? 'max' : (level === 'higt' ? 'high' : 'low');
+    }
+    return payload;
+  }
 
   /* ---------------- DOM ---------------- */
   var $ = function (id) { return document.getElementById(id); };
@@ -1002,6 +1023,7 @@
   function stream(payload, onDelta, onReason, signal) {
     lastUsage = null;
     lastToolCalls = [];
+    applyThinking(payload);
     if (payload && payload.stream) {
       payload.stream_options = payload.stream_options || { include_usage: true };
     }
@@ -2052,6 +2074,27 @@
       heroMode = $('ai-hero-mode'), heroModeName = $('ai-hero-mode-name'),
       heroModel = $('ai-hero-model'), heroModelName = $('ai-hero-model-name'),
       heroModelIco = $('ai-hero-model-ico'), modelIco = $('ai-model-ico');
+  var thinkingInputs = Array.prototype.slice.call(ROOT.querySelectorAll('.ai-thinking-select'));
+  function syncThinking() {
+    var cur = selModel(), saved = thinkingLevel();
+    var alwaysOn = cur.p === 'kimi' && cur.m.id !== 'kimi-k2.6';
+    var effective = alwaysOn && saved === 'off' ? 'low' : saved;
+    thinkingInputs.forEach(function (select) {
+      var off = select.querySelector('option[value="off"]');
+      if (off) off.disabled = alwaysOn;
+      select.value = effective;
+      select.title = alwaysOn
+        ? 'Kimi K3 始终思考,可选 low / higt / max'
+        : (cur.p === 'kimi' ? 'Kimi K2.6 支持思考开关' : '思考档位:off / low / higt / max');
+      select.setAttribute('aria-label', select.title);
+    });
+  }
+  thinkingInputs.forEach(function (select) {
+    select.addEventListener('change', function () {
+      lsSet(LS.thinking, select.value);
+      syncThinking();
+    });
+  });
   function sendHero() {
     if (!heroInput) return;
     var v = heroInput.value.trim();
@@ -2085,6 +2128,7 @@
   });
   function syncModel() {
     var cur = selModel(), eco = ecoMode(), free = freeMode();
+    syncThinking();
     var label = cur.m.label, modeEn = free ? 'Free' : (eco ? 'Eco' : 'Max');
     modelName.textContent = label;
     modeName.textContent = modeEn;
