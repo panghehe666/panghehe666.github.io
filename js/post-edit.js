@@ -281,7 +281,7 @@
         {
           name: 'gallery',
           tip: '插入图片/文件（相册）',
-          icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.2" y="4.2" width="17.6" height="15.6" rx="2.2"/><circle cx="8.4" cy="9.4" r="2.1" fill="currentColor" stroke="none"/><path d="M3.6 18.4l5.4-5.4 4.2 4.2 3.2-3.2 4 4"/></svg>',
+          icon: '<svg viewBox="0 0 24 24"><rect x="3.4" y="4.4" width="17.2" height="15.2" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="8.6" cy="9.6" r="2" fill="currentColor" stroke="none"/><path d="M3.8 18.2l5.2-5.2 4 4 3-3 4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
           click: function () { pickFiles(); }
         },
         {
