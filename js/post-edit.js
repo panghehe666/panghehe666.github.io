@@ -281,24 +281,23 @@
         {
           name: 'gallery',
           tip: '插入图片/文件（相册）',
-          icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="2.6"/><circle cx="8.6" cy="10" r="1.7"/><path d="M20.4 15.6l-4.6-4.6-7.4 7.4"/></svg>',
+          icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.2" y="4.2" width="17.6" height="15.6" rx="2.2"/><circle cx="8.4" cy="9.4" r="2.1" fill="currentColor" stroke="none"/><path d="M3.6 18.4l5.4-5.4 4.2 4.2 3.2-3.2 4 4"/></svg>',
           click: function () { pickFiles(); }
         },
-        'undo', 'redo', '|',
-        'headings', 'bold', 'italic', 'strike', 'link', '|',
         {
           name: 'toc',
           tip: '插入目录 [toc]',
-          icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.4" cy="6" r="1.1"/><circle cx="4.4" cy="12" r="1.1"/><circle cx="4.4" cy="18" r="1.1"/></svg>',
+          icon: '<span class="pe-tb-txt">[ToC]</span>',
           click: function () { insertMd('[toc]\n\n'); }
         },
         {
           name: 'wikilink',
           tip: '插入双链 [[ ]]',
-          icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 4H5v16h3.5"/><path d="M15.5 4H19v16h-3.5"/></svg>',
+          icon: '<span class="pe-tb-txt">[[]]</span>',
           click: function () { insertMd('[['); }
         },
-        '|',
+        '|', 'undo', 'redo', '|',
+        'headings', 'bold', 'italic', 'strike', 'link', '|',
         'list', 'ordered-list', 'check', 'quote', 'line', 'code', 'inline-code', '|',
         'table', '|',
         'edit-mode', 'preview', 'fullscreen'

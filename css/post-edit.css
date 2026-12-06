@@ -233,3 +233,12 @@
 .pe-wiki-item.on, .pe-wiki-item:hover { background: #e9f6f8; }
 .pe-wiki-tt { color: #1a1a1a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pe-wiki-dt { color: #9aa5b1; font-size: 11.5px; flex: none; }
+
+
+/* 工具栏文字按钮([ToC] / [[]]) */
+.vditor-toolbar__item .pe-tb-txt {
+  font: 600 11px/1 -apple-system, "Segoe UI", "PingFang SC", sans-serif;
+  letter-spacing: -.2px;
+  display: inline-block;
+  padding: 0 1px;
+}
