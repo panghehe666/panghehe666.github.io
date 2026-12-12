@@ -139,3 +139,16 @@ body.ai-standalone #ai-chat textarea { font-size: 16px; }
   }
   body.ai-standalone #ai-chat .ai-body { padding-top: 48px; }
 }
+
+/* ---------- 独立页:清除残留青绿(思考/按钮/链接) ---------- */
+body.ai-standalone #ai-chat .ai-reason { border-left-color: #d9d9d9; }
+body.ai-standalone #ai-chat .ai-reason-hd { color: #6b6b6b; }
+body.ai-standalone #ai-chat .ai-caret { color: #0d0d0d; }
+body.ai-standalone #ai-chat .ai-head-t svg { color: #0d0d0d; }
+body.ai-standalone #ai-chat .ai-a a,
+body.ai-standalone #ai-chat .ai-a a:hover { color: #0d0d0d; }
+body.ai-standalone #ai-chat .ai-btn.primary { background: #0d0d0d; color: #fff; border-color: #0d0d0d; }
+body.ai-standalone #ai-chat .ai-switch input:checked + .ai-switch-t { background: #0d0d0d; border-color: #0d0d0d; }
+body.ai-standalone #ai-chat .ai-mem-auto input { accent-color: #0d0d0d; }
+body.ai-standalone #ai-chat .ai-dots i { background: #9a9a9a; }
+body.ai-standalone #ai-chat .ai-dim { color: #7b7b7b; }
