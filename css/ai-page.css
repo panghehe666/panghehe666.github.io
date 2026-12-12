@@ -155,3 +155,17 @@ body.ai-standalone #ai-chat .ai-dim { color: #7b7b7b; }
 
 /* 常用问题卡片:圆角更圆一点 */
 body.ai-standalone #ai-chat .ai-chip { border-radius: 22px; }
+
+/* 常用问题:合并成一整块分组列表(细分割线),整体圆角 */
+body.ai-standalone #ai-chat .ai-chips {
+  gap: 0; margin-top: 24px;
+  background: #fff; border: 1px solid #e5e5e5; border-radius: 16px; overflow: hidden;
+}
+body.ai-standalone #ai-chat .ai-chip {
+  border: 0; border-radius: 0; background: transparent;
+  border-bottom: 1px solid #f0f0f0;
+  padding: 15px 16px;
+}
+body.ai-standalone #ai-chat .ai-chip:last-child { border-bottom: 0; }
+body.ai-standalone #ai-chat .ai-chip:hover { background: #f7f7f7; }
+body.ai-standalone #ai-chat .ai-chip:active { background: #f0f0f0; }
