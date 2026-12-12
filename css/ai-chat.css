@@ -1093,3 +1093,13 @@
   min-width: 0; display: block;
 }
 #ai-chat .ai-file-chip.img .ai-fn { max-width: 120px; }
+
+/* Key 输入行 + 显示按钮 */
+#ai-chat .ai-key-row { display: flex; gap: 8px; align-items: center; }
+#ai-chat .ai-key-row input { flex: 1; min-width: 0; }
+#ai-chat .ai-key-eye {
+  flex: none; height: 34px; padding: 0 12px; border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, .14); background: rgba(255, 255, 255, .05);
+  color: inherit; font-size: 12.5px; cursor: pointer; font-family: inherit;
+}
+#ai-chat .ai-key-eye:hover { background: rgba(255, 255, 255, .1); }

@@ -1851,6 +1851,17 @@
   });
   if (attachBtn) attachBtn.addEventListener('click', openFilePicker);
 
+  /* Key 显示/隐藏(方便自己复制当前 Key) */
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('.ai-key-eye') : null;
+    if (!b) return;
+    var inp = document.getElementById(b.getAttribute('data-for'));
+    if (!inp) return;
+    var show = inp.type === 'password';
+    inp.type = show ? 'text' : 'password';
+    b.textContent = show ? '隐藏' : '显示';
+  });
+
   function updateSend() {
     if (busy) {
       sendBtn.classList.remove('ready');

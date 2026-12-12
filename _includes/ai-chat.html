@@ -156,14 +156,20 @@
       <div class="ai-sheet-bd">
         <div class="ai-field">
           <label>DeepSeek API Key</label>
-          <input id="ai-key" type="password" placeholder="sk-..." autocomplete="off" spellcheck="false">
+          <div class="ai-key-row">
+            <input id="ai-key" type="password" placeholder="sk-..." autocomplete="off" spellcheck="false">
+            <button type="button" class="ai-key-eye" data-for="ai-key">显示</button>
+          </div>
           <div class="hint">只存在你本地浏览器(localStorage),不会上传。到
             <a href="https://platform.deepseek.com/api_keys" target="_blank" rel="noopener">platform.deepseek.com</a> 申请。
           </div>
         </div>
         <div class="ai-field">
           <label>Kimi API Key(月之暗面)</label>
-          <input id="ai-key-kimi" type="password" placeholder="sk-..." autocomplete="off" spellcheck="false">
+          <div class="ai-key-row">
+            <input id="ai-key-kimi" type="password" placeholder="sk-..." autocomplete="off" spellcheck="false">
+            <button type="button" class="ai-key-eye" data-for="ai-key-kimi">显示</button>
+          </div>
           <div class="hint">选用 Kimi 模型时使用,同样只存在本地。到
             <a href="https://platform.moonshot.cn/console/api-keys" target="_blank" rel="noopener">platform.moonshot.cn</a> 申请。
           </div>
