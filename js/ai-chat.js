@@ -1316,8 +1316,7 @@
           .concat(freeToolMsgs)
           .concat([{ role: 'user', content: furi }])
           .concat(extraMsgs || []);
-        var fmaxTok = Math.round((cfg().provider === 'kimi' ? 4000 : 2600) * thinkTokMul() * (tokMul || 1));
-        var fpayload = { model: cfg().model.id, messages: fmessages, stream: true, max_tokens: fmaxTok };
+        var fpayload = { model: cfg().model.id, messages: fmessages, stream: true };
         if (cfg().model.id === 'deepseek-flash') fpayload.temperature = 1.0;
         if (!freeToolsOff && freeDepth < 3 && window.PHAITOOLS && window.PHAITOOLS.list) {
           try {
@@ -1489,9 +1488,7 @@
             .concat(toolMsgs || [])
             .concat([{ role: 'user', content: uc }]);
 
-          /* Kimi 是推理模型,思考过程也占 max_tokens,多给一些余量 */
-          var maxTok = (cfg().provider === 'kimi' ? (eco ? 1600 : 2600) : (eco ? 800 : 1400)) * thinkTokMul();
-          var payload = { model: cfg().model.id, messages: messages, stream: true, max_tokens: maxTok };
+          var payload = { model: cfg().model.id, messages: messages, stream: true };
           if (cfg().model.id === 'deepseek-flash') payload.temperature = 1.0;
           /* 动态工具:注册表里有什么就给模型什么(白嫖模式不挂工具,保持隔离) */
           if (!toolsOff && toolDepth < 3 && window.PHAITOOLS && window.PHAITOOLS.list) {
