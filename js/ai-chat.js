@@ -563,6 +563,25 @@
     AVGDL = CHUNKS.length ? totalLen / CHUNKS.length : 1;
   }
 
+  /* ---------- 按标签检索(侧栏选择,默认全站) ---------- */
+  var TAGF = '';
+  function tagList(p) {
+    return String((p && p.g) || '').split(/[,，、]/).map(function (x) { return x.trim(); }).filter(Boolean);
+  }
+  function syncTagFilter() {
+    try { TAGF = (localStorage.getItem('phh_ai_tag') || '').trim(); } catch (e) { TAGF = ''; }
+  }
+  function tagAllowed() {
+    if (!TAGF || !IDX || !IDX.posts) return null;
+    var allow = {};
+    IDX.posts.forEach(function (p, i) { if (tagList(p).indexOf(TAGF) >= 0) allow[i] = 1; });
+    if (!Object.keys(allow).length) return null;
+    return allow;
+  }
+  function tagNote() {
+    return TAGF ? '\n\n【检索范围】只使用标签「' + TAGF + '」下的文章' : '';
+  }
+
   function retrieve(d, q) {
     if (!CHUNKS) buildIndex(d);
     var qs = tokenize(q);
@@ -570,6 +589,7 @@
 
     var N = CHUNKS.length, k1 = 1.2, b = 0.75;
     var scores = {}, bonus = {}, i, k;
+    var allow = tagAllowed();
 
     qs.forEach(function (t) {
       var plist = INV[t];
@@ -579,6 +599,7 @@
       var idf = Math.log(1 + (N - df + 0.5) / (df + 0.5));
       for (var j = 0; j < plist.length; j++) {
         var id = plist[j][0], tf = plist[j][1], dl = CHUNKS[id].len;
+        if (allow && !allow[CHUNKS[id].p]) continue;
         var denom = tf + k1 * (1 - b + b * dl / AVGDL);
         scores[id] = (scores[id] || 0) + idf * (tf * (k1 + 1)) / denom;
       }
@@ -593,6 +614,7 @@
       idfCache[t] = r; return r;
     }
     for (var pi = 0; pi < posts.length; pi++) {
+      if (allow && !allow[pi]) continue;
       var set = PTITLE[pi] || {};
       for (k = 0; k < qs.length; k++) {
         if (set[qs[k]]) bonus[pi] = (bonus[pi] || 0) + termIdf(qs[k]) * 1.6;
@@ -601,7 +623,7 @@
 
     var ranked = Object.keys(scores).map(Number);
     if (!ranked.length) {
-      if (/你|本人|作者|自我介绍|这个网站|这个博客|关于/.test(q) && posts[0] && posts[0].t === '关于这个博客') {
+      if ((!allow || allow[0]) && /你|本人|作者|自我介绍|这个网站|这个博客|关于/.test(q) && posts[0] && posts[0].t === '关于这个博客') {
         return [{ p: 0, id: -1, s: 0, title: posts[0].t, url: posts[0].u, date: '', text: String(posts[0].x).slice(0, 300), h: '' }];
       }
       return [];
@@ -1250,6 +1272,7 @@
     text = String(text || '').trim();
     if (busy) return;
     if (!text && !pendingItems.length) return;
+    syncTagFilter();
     var imgs0 = pendingItems.filter(function (it) { return it.kind === 'img'; });
     if (imgs0.length && cfg().provider !== 'kimi') {
       flashTip('当前模型不支持图片，请把模型切换到 Kimi 再发送');
@@ -1390,7 +1413,7 @@
 
     if (freeMode()) {
       /* 白嫖模式:不加载索引、不检索;问题原样发送;只挂「联网类」工具,博客工具仍隔离 */
-      var furi = text + fileBlock() + (webBlock || '') + (memCtx ? '\n\n' + memCtx : '');
+      var furi = text + fileBlock() + tagNote() + (webBlock || '') + (memCtx ? '\n\n' + memCtx : '');
       var fuser = lastImages.length
         ? [{ type: 'text', text: furi }].concat(lastImages.map(function (im) {
             return { type: 'image_url', image_url: { url: im.url } };
@@ -1573,6 +1596,7 @@
           if (webBlock) uc += webBlock;
           if (memCtx) uc += '\n\n' + memCtx;
           uc += fileBlock();
+          uc += tagNote();
           if (force) uc += '\n\n(材料已经给全了。请直接给出最终回答,不要输出 [[MORE]];确实不知道就用一两句话说明。)';
           var ucontent = lastImages.length
             ? [{ type: 'text', text: uc }].concat(lastImages.map(function (im) {
@@ -1654,7 +1678,11 @@
           /* 强爽:每轮都读全站(全文放得下给全文;放不下给摘要,不够再补相关文章全文) */
           var order = [];
           hits.forEach(function (h) { if (order.indexOf(h.p) < 0) order.push(h.p); });
-          (IDX.posts || []).forEach(function (p, i) { if (order.indexOf(i) < 0) order.push(i); });
+          var allowAll = tagAllowed();
+          (IDX.posts || []).forEach(function (p, i) {
+            if (allowAll && !allowAll[i]) return;
+            if (order.indexOf(i) < 0) order.push(i);
+          });
           var fullSet = null;
           function grow(round) {
             var force = round >= 2;

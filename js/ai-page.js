@@ -98,8 +98,47 @@
   window.addEventListener('resize', vhSync);
   vhSync();
 
+  /* ---------- 检索范围(按标签,默认全站) ---------- */
+  var tagSel = document.getElementById('ai-tag');
+  function buildTags() {
+    if (!tagSel) return;
+    var base = '';
+    var root = document.getElementById('ai-chat');
+    if (root) base = root.getAttribute('data-base') || '';
+    var saved = '';
+    try { saved = localStorage.getItem('phh_ai_tag') || ''; } catch (e) {}
+    fetch(base + '/chat-index.json', { cache: 'force-cache' })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        var count = {};
+        (d.posts || []).forEach(function (p) {
+          String(p.g || '').split(/[,，、]/).forEach(function (t) {
+            t = t.trim();
+            if (t) count[t] = (count[t] || 0) + 1;
+          });
+        });
+        var tags = Object.keys(count).sort(function (a, b) { return count[b] - count[a]; });
+        tagSel.innerHTML = '<option value="">全站</option>' + tags.map(function (t) {
+          return '<option value="' + esc(t) + '">' + esc(t) + '（' + count[t] + '）</option>';
+        }).join('');
+        if (saved && tags.indexOf(saved) >= 0) tagSel.value = saved;
+        else { tagSel.value = ''; try { localStorage.removeItem('phh_ai_tag'); } catch (e) {} }
+      })
+      .catch(function () {});
+  }
+  if (tagSel) {
+    tagSel.addEventListener('change', function () {
+      var v = tagSel.value;
+      try {
+        if (v) localStorage.setItem('phh_ai_tag', v); else localStorage.removeItem('phh_ai_tag');
+      } catch (e) {}
+      document.dispatchEvent(new CustomEvent('phh-ai-tag'));
+    });
+  }
+
   function boot() {
     mountBtn();
+    buildTags();
     render();
     if (window.PHH_AI) window.PHH_AI.onChange = render;
     setInterval(function () { render(); syncActs(); }, 1500);
