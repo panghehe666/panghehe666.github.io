@@ -849,10 +849,11 @@
     d.textContent = text;
     thread.appendChild(d);
     toBottom();
+    return d;
   }
 
   var lastNode = null, stoppedFlag = false;
-  var liveNodes = null, liveSid = '';
+  var liveFrag = null, liveSid = '', liveQNode = null, streamSid = '', pendTimer = 0;
   function addAssistant() {
     var d = document.createElement('div');
     d.className = 'ai-a';
@@ -933,6 +934,15 @@
   var REASON_OPEN = true, REASON_T0 = 0, REASON_T1 = 0;
   function render(node, text, reason, hits, done) {
     if (reason && thinkLevel() === 'off') reason = '';
+    /* 进行中的回答节流落盘(1.2s),浏览器被杀也能恢复 */
+    if (busy && streamSid) {
+      var ps = findSession(streamSid);
+      if (ps) {
+        ps.pending = { q: ps.pending && ps.pending.q ? ps.pending.q : '', a: text || '', rea: reason || '' };
+        var nowT = Date.now();
+        if (nowT - pendTimer > 1200) { pendTimer = nowT; persistSessions(); }
+      }
+    }
     var html = '';
     if (reason) {
       var secs = 0;
@@ -1183,7 +1193,7 @@
   function ask(text) {
     text = String(text || '').trim();
     if (!text || busy) return;
-    liveNodes = null; liveSid = '';
+    liveFrag = null; liveSid = ''; liveQNode = null;
 
     if (!ready()) {
       warn.classList.add('on');
@@ -1261,6 +1271,8 @@
   /* 正常回答流程:webBlock = 联网资料(可空),preNode = 复用已建气泡(可空) */
   function runAsk(text, sid0, tMsgs, webBlock, preNode) {
     stoppedFlag = false;
+    streamSid = sid0;
+    pendTimer = 0;
     /* 记忆类问题本地直接答,不发请求(零 token、零等待) */
     var localReply = memLocal(text);
     if (localReply) {
@@ -1289,8 +1301,14 @@
     var node = preNode;
     if (!node) {
       hideHello();
-      addUser(text);
+      liveQNode = addUser(text);
       node = addAssistant();
+      var ps0 = findSession(sid0);
+      if (ps0) {
+        ps0.pending = { q: text, a: '', rea: '' };
+        ps0.ts = Date.now();
+        persistSessions();
+      }
     }
     lastAsk = text;
     busy = true;
@@ -1666,7 +1684,7 @@
   }
 
   function stopStream() {
-    liveNodes = null; liveSid = '';
+    liveFrag = null; liveSid = ''; liveQNode = null;
     if (ctrl) { try { ctrl.abort(); } catch (e) {} }
     busy = false;
     ctrl = null;
@@ -1720,6 +1738,7 @@
     if (!s) return;
     s.log.push({ q: q, a: a });
     s.msgs.push({ role: 'user', content: uc }, { role: 'assistant', content: a || '(空)' });
+    s.pending = null;
     if (!s.title) s.title = String(q).slice(0, 40);
     s.ts = Date.now();
     persistSessions();
@@ -1751,16 +1770,16 @@
   function switchSession(id) {
     var s = findSession(id);
     if (!s) return;
-    /* 正在生成:先把本轮「提问+回答」节点摘下来,切走再切回时能原样挂回 */
-    if (busy && lastNode && thread.contains(lastNode)) {
-      var keep = [];
-      var pv = lastNode.previousElementSibling;
-      if (pv) keep.push(pv);
-      keep.push(lastNode);
-      for (var k = 0; k < keep.length; k++) {
-        if (keep[k].parentNode) keep[k].parentNode.removeChild(keep[k]);
+    /* 正在生成:把本轮从提问开始的整段节点摘下来,切回时原样挂回 */
+    if (busy && liveQNode && thread.contains(liveQNode)) {
+      var f = document.createDocumentFragment();
+      var c2 = liveQNode;
+      while (c2) {
+        var nx = c2.nextElementSibling;
+        f.appendChild(c2);
+        c2 = nx;
       }
-      liveNodes = keep;
+      liveFrag = f;
       liveSid = curId;
     }
     curId = id;
@@ -1770,9 +1789,18 @@
     renderLog(s.log || []);
     closeSheets();
     renderSessions();
-    /* 切回正在生成的那个会话:把节点挂回去 */
-    if (busy && liveNodes && liveSid === id) {
-      for (var j = 0; j < liveNodes.length; j++) thread.appendChild(liveNodes[j]);
+    if (busy && liveFrag && liveSid === id) {
+      /* 切回正在生成的会话:整段挂回,继续实时刷新 */
+      thread.appendChild(liveFrag);
+      toBottom();
+    } else if (s.pending && s.pending.q) {
+      /* 该会话有中断/未完成的一轮:从数据恢复出来 */
+      addUser(s.pending.q);
+      var pd = document.createElement('div');
+      pd.className = 'ai-a';
+      pd.innerHTML = '<div class="ai-txt">' + md(s.pending.a || '') + '</div>' +
+        '<div class="ai-dim">（这条回答在生成时中断了，内容可能不完整）</div>';
+      thread.appendChild(pd);
       toBottom();
     }
   }
