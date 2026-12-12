@@ -8,6 +8,7 @@
   'use strict';
 
   var ROOT = document.getElementById('ai-chat');
+  var STANDALONE = !!(document.body && document.body.classList.contains('ai-standalone'));
   if (!ROOT) return;
   /* 管理页 / 离线页不显示 */
   if (/^\/(admin|offline|setup)(\/|$)/.test(location.pathname)) return;
@@ -1777,7 +1778,26 @@
         histList.appendChild(row);
       })(SESSIONS[i]);
     }
+    if (window.PHH_AI && typeof window.PHH_AI.onChange === 'function') {
+      try { window.PHH_AI.onChange(); } catch (e) {}
+    }
   }
+  /* 独立页:直接展开面板 */
+  if (STANDALONE) {
+    try { ROOT.classList.add('open'); } catch (e) {}
+  }
+
+  /* 供独立页侧栏使用 */
+  window.PHH_AI = {
+    newSession: newSession,
+    switchSession: switchSession,
+    list: function () {
+      return SESSIONS.map(function (x) { return { id: x.id, title: x.title, ts: x.ts }; });
+    },
+    current: function () { return curId; },
+    onChange: null
+  };
+
   /* 启动时:读会话、迁移旧历史、恢复当前会话 */
   function loadSessions() {
     try { SESSIONS = JSON.parse(lsGet(LS.sessions) || '[]') || []; } catch (e) { SESSIONS = []; }
@@ -1828,6 +1848,7 @@
     toBottom();
   }
   function close() {
+    if (STANDALONE) { location.href = '/'; return; }
     ROOT.classList.remove('open');
     closeSheets();
     try { input.blur(); } catch (e) {}
@@ -1972,7 +1993,10 @@
   }
 
   /* ---------------- 事件 ---------------- */
-  fab.addEventListener('click', open);
+  if (fab) fab.addEventListener('click', function () {
+    if (STANDALONE) return;
+    location.href = fab.getAttribute('data-href') || '/ai/';
+  });
   $('ai-close').addEventListener('click', close);
   $('ai-set').addEventListener('click', function () { openSheet(sheetSet); });
   $('ai-hist').addEventListener('click', function () { openSheet(sheetHist); });

@@ -6,12 +6,12 @@
      data-proxy="{{ site.ai_chat_proxy | default: '' }}"
      data-title="{{ site.title }}">
 
-  <button id="ai-fab" type="button" aria-label="和我的 AI 分身聊聊天" title="问我点什么">
+  {% unless page.no_fab %}<button id="ai-fab" type="button" data-href="{{ '/ai/' | prepend: site.baseurl }}" aria-label="和我的 AI 分身聊聊天" title="问我点什么">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
       <path d="M12 3.2l1.72 4.85a2 2 0 0 0 1.23 1.23L19.8 11l-4.85 1.72a2 2 0 0 0-1.23 1.23L12 18.8l-1.72-4.85a2 2 0 0 0-1.23-1.23L4.2 11l4.85-1.72a2 2 0 0 0 1.23-1.23L12 3.2z"/>
       <path d="M18.6 16.4l.62 1.74 1.74.62-1.74.62-.62 1.74-.62-1.74-1.74-.62 1.74-.62.62-1.74z"/>
     </svg>
-  </button>
+  </button>{% endunless %}
 
   <div id="ai-scrim"></div>
 

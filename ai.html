@@ -1,0 +1,33 @@
+---
+layout: null
+permalink: /ai/
+no_fab: true
+sitemap: false
+---
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>AI 问答 · PHH Blog</title>
+<link rel="stylesheet" href="{{ '/css/ai-page.css' | prepend: site.baseurl }}?v={{ site.time | date: '%Y%m%d%H%M' }}">
+</head>
+<body class="ai-standalone">
+
+<div class="ai-shell">
+  <aside class="ai-side" id="ai-side">
+    <button type="button" class="ai-new" id="ai-new-chat">＋ 新对话</button>
+    <div class="ai-hist" id="ai-side-hist"></div>
+    <div class="ai-side-ft"><a href="{{ site.baseurl }}/">← 返回博客</a></div>
+  </aside>
+  <div class="ai-side-mask" id="ai-side-mask"></div>
+
+  <main class="ai-stage">
+    {% include ai-chat.html %}
+  </main>
+</div>
+
+<script src="{{ '/js/ai-page.js' | prepend: site.baseurl }}?v={{ site.time | date: '%Y%m%d%H%M' }}" defer></script>
+</body>
+</html>

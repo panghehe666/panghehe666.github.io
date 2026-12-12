@@ -1,0 +1,118 @@
+/* ============================================================
+   AI 问答独立页 · ChatGPT 风格黑白主题 + 历史侧栏
+   ============================================================ */
+html, body { margin: 0; padding: 0; }
+body.ai-standalone {
+  height: 100vh; height: 100dvh; overflow: hidden;
+  background: #ffffff; color: #0d0d0d;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+.ai-shell { display: flex; height: 100%; overflow: hidden; }
+
+/* ---------- 侧栏 ---------- */
+.ai-side {
+  width: 264px; flex: 0 0 264px; min-height: 0;
+  background: #f7f7f8; border-right: 1px solid #ececec;
+  display: flex; flex-direction: column; gap: 10px; padding: 12px 10px;
+}
+.ai-new {
+  flex: none; display: flex; align-items: center; justify-content: center; gap: 6px;
+  height: 40px; border-radius: 12px; border: 1px solid #e3e3e3; background: #fff;
+  color: #0d0d0d; font-size: 14px; font-weight: 600; cursor: pointer;
+  transition: background .15s ease, border-color .15s ease;
+}
+.ai-new:hover { background: #f0f0f0; }
+.ai-hist { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; padding-right: 2px; }
+.ai-hi {
+  padding: 9px 11px; border-radius: 10px; font-size: 13.5px; line-height: 1.5; color: #3c3c3c;
+  cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  border: 1px solid transparent; background: none; text-align: left; width: 100%;
+}
+.ai-hi:hover { background: #ececec; }
+.ai-hi.cur { background: #e8e8e8; color: #0d0d0d; font-weight: 600; }
+.ai-hist-empty { padding: 14px 10px; font-size: 12.5px; color: #9a9a9a; text-align: center; }
+.ai-side-ft { flex: none; padding-top: 10px; border-top: 1px solid #ececec; }
+.ai-side-ft a { font-size: 13px; color: #666; text-decoration: none; display: block; padding: 6px 2px; }
+.ai-side-ft a:hover { color: #0d0d0d; }
+.ai-side-mask { display: none; }
+
+/* ---------- 主区 ---------- */
+.ai-stage { flex: 1 1 auto; min-width: 0; display: flex; overflow: hidden; position: relative; }
+
+/* 把浮层式面板改成整页 */
+body.ai-standalone #ai-chat {
+  position: static; inset: auto; display: flex; width: 100%; height: 100%;
+  pointer-events: auto; z-index: auto;
+}
+body.ai-standalone #ai-fab,
+body.ai-standalone #ai-scrim { display: none !important; }
+body.ai-standalone #ai-panel {
+  position: static; inset: auto; width: 100%; max-width: none; height: 100%;
+  border: 0; border-radius: 0; box-shadow: none; background: #ffffff;
+  opacity: 1 !important; transform: none !important;
+}
+
+/* ---------- 黑白配色覆盖 ---------- */
+body.ai-standalone #ai-chat .ai-head { background: #fff; border-bottom: 1px solid #ececec; }
+body.ai-standalone #ai-chat .ai-head-name { color: #0d0d0d; }
+body.ai-standalone #ai-chat .ai-head-a button { color: #4a4a4a; }
+body.ai-standalone #ai-chat .ai-head-a button:hover { background: #f2f2f2; color: #0d0d0d; }
+body.ai-standalone #ai-chat .ai-body { background: #fff; }
+body.ai-standalone #ai-chat .ai-u {
+  background: #f4f4f4; background-image: none; border: 1px solid #ececec; color: #0d0d0d;
+  border-radius: 18px 18px 6px 18px;
+}
+body.ai-standalone #ai-chat .ai-a { color: #1f1f1f; }
+body.ai-standalone #ai-chat .ai-a strong { color: #000; }
+body.ai-standalone #ai-chat .ai-a a { color: #0d0d0d; text-decoration: underline; }
+body.ai-standalone #ai-chat .ai-a code { background: #f4f4f4; color: #0d0d0d; border-color: #e8e8e8; }
+body.ai-standalone #ai-chat .ai-a pre { background: #f7f7f7; border: 1px solid #ececec; }
+body.ai-standalone #ai-chat .ai-foot { background: #fff; }
+body.ai-standalone #ai-chat .ai-inputwrap {
+  background: #fff; border: 1px solid #e5e5e5; border-radius: 22px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .04);
+}
+body.ai-standalone #ai-chat .ai-inputwrap:focus-within { border-color: #cfcfcf; box-shadow: 0 4px 18px rgba(0, 0, 0, .07); }
+body.ai-standalone #ai-chat textarea { color: #0d0d0d; }
+body.ai-standalone #ai-chat textarea::placeholder { color: #9a9a9a; }
+body.ai-standalone #ai-chat .ai-pill { background: #fff; border: 1px solid #e5e5e5; color: #555; }
+body.ai-standalone #ai-chat .ai-pill:hover { background: #f4f4f4; color: #111; }
+body.ai-standalone #ai-chat .ai-pill.on { background: #f0f0f0; border-color: #bdbdbd; color: #111; }
+body.ai-standalone #ai-chat .ai-send { background: #f0f0f0; color: #8a8a8a; }
+body.ai-standalone #ai-chat .ai-send.ready,
+body.ai-standalone #ai-chat .ai-send.stop { background: #0d0d0d; color: #fff; box-shadow: none; }
+body.ai-standalone #ai-chat .ai-hero { background: #fff; border: 1px solid #ececec; border-radius: 16px; }
+body.ai-standalone #ai-chat .ai-hero-send { background: #0d0d0d; color: #fff; }
+body.ai-standalone #ai-chat .ai-hero-plus { background: #f0f0f0; color: #333; }
+body.ai-standalone #ai-chat .ai-hero-mode,
+body.ai-standalone #ai-chat .ai-hero-model { background: #f7f7f7; border: 1px solid #ececec; color: #4a4a4a; }
+body.ai-standalone #ai-chat .ai-chip { background: #fff; border: 1px solid #e5e5e5; color: #444; }
+body.ai-standalone #ai-chat .ai-chip:hover { background: #f4f4f4; color: #000; }
+body.ai-standalone #ai-chat .ai-reason { color: #8a8a8a; border-left-color: #e0e0e0; }
+body.ai-standalone #ai-chat .ai-sheet { background: #fff; border-left: 1px solid #ececec; }
+body.ai-standalone #ai-chat .ai-sheet-hd { border-bottom: 1px solid #ececec; }
+body.ai-standalone #ai-chat .ai-btn { background: #fff; border: 1px solid #e5e5e5; color: #333; }
+body.ai-standalone #ai-chat .ai-btn:hover { background: #f4f4f4; }
+body.ai-standalone #ai-chat .ai-head-t .ai-head-ico { color: #0d0d0d; }
+
+/* ---------- 移动端:侧栏变抽屉 ---------- */
+.ai-side-btn { display: none; }
+@media (max-width: 860px) {
+  .ai-side {
+    position: fixed; left: 0; top: 0; bottom: 0; z-index: 60;
+    width: 272px; flex-basis: 272px; transform: translateX(-100%);
+    transition: transform .25s ease; box-shadow: 12px 0 40px rgba(0, 0, 0, .12);
+  }
+  .ai-side.open { transform: none; }
+  .ai-side-mask { display: block; position: fixed; inset: 0; z-index: 55; background: rgba(0,0,0,.28); opacity: 0; pointer-events: none; transition: opacity .25s ease; }
+  .ai-side-mask.on { opacity: 1; pointer-events: auto; }
+  .ai-side-btn {
+    display: flex; align-items: center; justify-content: center;
+    width: 34px; height: 34px; border: none; background: none; color: #0d0d0d;
+    font-size: 18px; cursor: pointer; padding: 0; border-radius: 8px;
+  }
+  .ai-side-btn:active { background: #f0f0f0; }
+  .ai-stage { width: 100%; }
+  body.ai-standalone #ai-chat .ai-body { padding-bottom: 6px; }
+}
