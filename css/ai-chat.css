@@ -1085,3 +1085,11 @@
 /* 图片附件缩略图 */
 #ai-chat .ai-file-chip.img { padding: 3px 6px 3px 3px; }
 #ai-chat .ai-file-chip.img img { width: 30px; height: 30px; object-fit: cover; border-radius: 6px; flex: none; display: block; }
+
+/* 附件胶囊:限制长度,文件名省略 */
+#ai-chat .ai-file-chip { max-width: 100%; min-width: 0; }
+#ai-chat .ai-file-chip .ai-fn {
+  max-width: 148px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  min-width: 0; display: block;
+}
+#ai-chat .ai-file-chip.img .ai-fn { max-width: 120px; }

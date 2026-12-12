@@ -1391,16 +1391,16 @@
     if (freeMode()) {
       /* 白嫖模式:不加载索引、不检索;问题原样发送;只挂「联网类」工具,博客工具仍隔离 */
       var furi = text + fileBlock() + (webBlock || '') + (memCtx ? '\n\n' + memCtx : '');
+      var fuser = lastImages.length
+        ? [{ type: 'text', text: furi }].concat(lastImages.map(function (im) {
+            return { type: 'image_url', image_url: { url: im.url } };
+          }))
+        : furi;
       var freeToolMsgs = [];
       var freeDepth = 0;
       var freeToolsOff = false;
       var freeRetried = false;
       function freePass(extraMsgs, tokMul) {
-        var fuser = lastImages.length
-          ? [{ type: 'text', text: furi }].concat(lastImages.map(function (im) {
-              return { type: 'image_url', image_url: { url: im.url } };
-            }))
-          : furi;
         var fmessages = [{ role: 'system', content: sysPromptFree() }]
           .concat(history)
           .concat(freeToolMsgs)
@@ -1774,7 +1774,8 @@
     filesRow.style.display = pendingItems.length ? 'flex' : 'none';
     filesRow.innerHTML = pendingItems.map(function (it, i) {
       return '<span class="ai-file-chip' + (it.kind === 'img' ? ' img' : '') + '">' +
-        (it.kind === 'img' ? '<img src="' + it.url + '" alt="">' : '') + esc(it.name) +
+        (it.kind === 'img' ? '<img src="' + it.url + '" alt="">' : '') +
+        '<span class="ai-fn">' + esc(it.name) + '</span>' +
         '<button type="button" class="ai-file-x" data-i="' + i + '" aria-label="移除">×</button></span>';
     }).join('');
   }
