@@ -1249,9 +1249,16 @@
   function ask(text) {
     text = String(text || '').trim();
     if (busy) return;
-    if (!text && !pendingFiles.length) return;
-    lastFiles = pendingFiles.slice();
-    pendingFiles = [];
+    if (!text && !pendingItems.length) return;
+    var imgs0 = pendingItems.filter(function (it) { return it.kind === 'img'; });
+    if (imgs0.length && cfg().provider !== 'kimi') {
+      flashTip('当前模型不支持图片，请把模型切换到 Kimi 再发送');
+      return;
+    }
+    lastFiles = pendingItems.filter(function (it) { return it.kind === 'file'; })
+      .map(function (it) { return { name: it.name, text: it.text }; });
+    lastImages = imgs0.map(function (it) { return { name: it.name, url: it.url }; });
+    pendingItems = [];
     renderFiles();
     liveFrag = null; liveSid = ''; liveQNode = null;
 
@@ -1389,10 +1396,15 @@
       var freeToolsOff = false;
       var freeRetried = false;
       function freePass(extraMsgs, tokMul) {
+        var fuser = lastImages.length
+          ? [{ type: 'text', text: furi }].concat(lastImages.map(function (im) {
+              return { type: 'image_url', image_url: { url: im.url } };
+            }))
+          : furi;
         var fmessages = [{ role: 'system', content: sysPromptFree() }]
           .concat(history)
           .concat(freeToolMsgs)
-          .concat([{ role: 'user', content: furi }])
+          .concat([{ role: 'user', content: fuser }])
           .concat(extraMsgs || []);
         var fpayload = { model: cfg().model.id, messages: fmessages, stream: true };
         if (cfg().model.id === 'deepseek-flash') fpayload.temperature = 1.0;
@@ -1470,9 +1482,9 @@
           try { PHHAISTATS.record(cfg().provider, cfg().model.id, lastUsage, (furi || '').length + 200, fout.length); } catch (e) {}
         }
         lastUsage = null;
-        tMsgs.push({ role: 'user', content: furi });
+        tMsgs.push({ role: 'user', content: fuser });
         tMsgs.push({ role: 'assistant', content: fout || '(空)' });
-        saveTurnTo(sid0, text, fout, furi);
+        saveTurnTo(sid0, text, fout, fuser);
       }).catch(function (e) {
         if (stoppedFlag || (e && e.name === 'AbortError')) { stoppedFlag = false; return; }
         var m = errText(e);
@@ -1562,10 +1574,15 @@
           if (memCtx) uc += '\n\n' + memCtx;
           uc += fileBlock();
           if (force) uc += '\n\n(材料已经给全了。请直接给出最终回答,不要输出 [[MORE]];确实不知道就用一两句话说明。)';
+          var ucontent = lastImages.length
+            ? [{ type: 'text', text: uc }].concat(lastImages.map(function (im) {
+                return { type: 'image_url', image_url: { url: im.url } };
+              }))
+            : uc;
           var messages = [{ role: 'system', content: sysPrompt() }]
             .concat(history)
             .concat(toolMsgs || [])
-            .concat([{ role: 'user', content: uc }]);
+            .concat([{ role: 'user', content: ucontent }]);
 
           var payload = { model: cfg().model.id, messages: messages, stream: true };
           if (cfg().model.id === 'deepseek-flash') payload.temperature = 1.0;
@@ -1622,7 +1639,7 @@
               node.innerHTML = '<div class="ai-dim">这一节不够,翻一下全文…</div>';
               return pass(level + 1, false);
             }
-            return { acc: acc, rea: rea, uc: uc, lv: level, force: !!force, idxs: idxs || null };
+            return { acc: acc, rea: rea, uc: ucontent, lv: level, force: !!force, idxs: idxs || null };
           });
         }
 
@@ -1722,16 +1739,26 @@
     budget = budget || 8000;
     var out = [], total = 0;
     for (var i = arr.length - 1; i >= 0; i--) {
-      var len = (arr[i].content || '').length;
+      var m = arr[i];
+      var c = m.content;
+      var len = Array.isArray(c)
+        ? c.reduce(function (a, p) { return a + (p.text ? p.text.length : 0); }, 0)
+        : (c || '').length;
       if (total + len > budget && out.length >= 2) break;
-      out.unshift(arr[i]);
+      /* 非视觉模型:图片消息降级为纯文本 */
+      if (Array.isArray(c) && cfg().provider !== 'kimi') {
+        var t = '';
+        c.forEach(function (p) { if (p.type === 'text') t += p.text; });
+        m = { role: m.role, content: t };
+      }
+      out.unshift(m);
       total += len;
     }
     return out;
   }
 
-  /* ---------- 文件上传(文本类,可选) ---------- */
-  var pendingFiles = [], lastFiles = [], fileInputEl = null;
+  /* ---------- 附件上传(文本 + 图片,可选) ---------- */
+  var pendingItems = [], lastFiles = [], lastImages = [], fileInputEl = null;
   function fileBlock() {
     if (!lastFiles.length) return '';
     return '\n\n【上传文件】\n' + lastFiles.map(function (f) {
@@ -1739,38 +1766,79 @@
     }).join('\n\n');
   }
   function fileNamesNote() {
-    if (!lastFiles.length) return '';
-    return '\n\n📎 ' + lastFiles.map(function (f) { return f.name; }).join('、');
+    if (!lastFiles.length && !lastImages.length) return '';
+    return '\n\n📎 ' + lastFiles.concat(lastImages).map(function (f) { return f.name; }).join('、');
   }
   function renderFiles() {
     if (!filesRow) return;
-    filesRow.style.display = pendingFiles.length ? 'flex' : 'none';
-    filesRow.innerHTML = pendingFiles.map(function (f, i) {
-      return '<span class="ai-file-chip">' + esc(f.name) +
+    filesRow.style.display = pendingItems.length ? 'flex' : 'none';
+    filesRow.innerHTML = pendingItems.map(function (it, i) {
+      return '<span class="ai-file-chip' + (it.kind === 'img' ? ' img' : '') + '">' +
+        (it.kind === 'img' ? '<img src="' + it.url + '" alt="">' : '') + esc(it.name) +
         '<button type="button" class="ai-file-x" data-i="' + i + '" aria-label="移除">×</button></span>';
     }).join('');
+  }
+  function flashTip(msg) {
+    if (!tipEl) return;
+    tipEl.textContent = msg;
+    setTimeout(function () { if (tipEl) tipEl.textContent = 'AI 也会出错,回答来自我的文章'; }, 2600);
+  }
+  /* 图片压缩到最长边 1280,JPG,便于发送 */
+  function processImage(file) {
+    return new Promise(function (resolve) {
+      var rd = new FileReader();
+      rd.onload = function () {
+        var img = new Image();
+        img.onload = function () {
+          try {
+            var maxW = 1280;
+            var w = img.naturalWidth || 1, h = img.naturalHeight || 1;
+            var scale = Math.min(1, maxW / Math.max(w, h));
+            var cw = Math.max(1, Math.round(w * scale)), ch = Math.max(1, Math.round(h * scale));
+            var cv = document.createElement('canvas');
+            cv.width = cw; cv.height = ch;
+            var cx = cv.getContext('2d');
+            cx.drawImage(img, 0, 0, cw, ch);
+            resolve({ name: file.name, url: cv.toDataURL('image/jpeg', 0.85) });
+          } catch (e) {
+            resolve({ name: file.name, url: String(rd.result || '') });
+          }
+        };
+        img.onerror = function () { resolve(null); };
+        img.src = String(rd.result || '');
+      };
+      rd.onerror = function () { resolve(null); };
+      rd.readAsDataURL(file);
+    });
   }
   function openFilePicker() {
     if (!fileInputEl) {
       fileInputEl = document.createElement('input');
       fileInputEl.type = 'file';
       fileInputEl.multiple = true;
-      fileInputEl.accept = '.txt,.md,.markdown,.json,.csv,.log,.py,.js,.ts,.html,.css,.xml,.yaml,.yml,.ini,.toml,.sh,.java,.c,.cpp,.go,.rs';
+      fileInputEl.accept = 'image/*,.txt,.md,.markdown,.json,.csv,.log,.py,.js,.ts,.html,.css,.xml,.yaml,.yml,.ini,.toml,.sh,.java,.c,.cpp,.go,.rs';
       fileInputEl.style.display = 'none';
       document.body.appendChild(fileInputEl);
       fileInputEl.addEventListener('change', function () {
         var list = Array.prototype.slice.call(fileInputEl.files || []);
         fileInputEl.value = '';
         list.forEach(function (f) {
-          if (pendingFiles.length >= 3) return;
-          if (f.size > 200 * 1024) return; /* 过大文件跳过,不影响发送 */
-          var rd = new FileReader();
-          rd.onload = function () {
-            pendingFiles.push({ name: f.name, text: String(rd.result || '') });
-            renderFiles();
-          };
-          rd.onerror = function () {};
-          rd.readAsText(f);
+          if (pendingItems.length >= 3) return;
+          if (/^image\//.test(f.type || '')) {
+            if (f.size > 8 * 1024 * 1024) return; /* 超大图片跳过 */
+            processImage(f).then(function (r) {
+              if (r) { pendingItems.push({ kind: 'img', name: r.name, url: r.url }); renderFiles(); }
+            });
+          } else {
+            if (f.size > 200 * 1024) return; /* 过大文件跳过,不影响发送 */
+            var rd = new FileReader();
+            rd.onload = function () {
+              pendingItems.push({ kind: 'file', name: f.name, text: String(rd.result || '') });
+              renderFiles();
+            };
+            rd.onerror = function () {};
+            rd.readAsText(f);
+          }
         });
       });
     }
@@ -1778,7 +1846,7 @@
   }
   if (filesRow) filesRow.addEventListener('click', function (e) {
     var x = e.target.closest ? e.target.closest('.ai-file-x') : null;
-    if (x) { pendingFiles.splice(+x.getAttribute('data-i'), 1); renderFiles(); }
+    if (x) { pendingItems.splice(+x.getAttribute('data-i'), 1); renderFiles(); }
   });
   if (attachBtn) attachBtn.addEventListener('click', openFilePicker);
 
@@ -1789,7 +1857,7 @@
       sendBtn.setAttribute('aria-label', '停止生成');
     } else {
       sendBtn.classList.remove('stop');
-      var hasTxt = !!input.value.trim() || pendingFiles.length > 0;
+      var hasTxt = !!input.value.trim() || pendingItems.length > 0;
       sendBtn.classList.toggle('ready', hasTxt);
       sendBtn.classList.toggle('empty', !hasTxt);
       sendBtn.setAttribute('aria-label', hasTxt ? '发送' : '语音输入');
@@ -2199,7 +2267,7 @@
   sendBtn.addEventListener('click', function () {
     if (busy) { stopStream(); return; }
     var v = input.value.trim();
-    if (!v && !pendingFiles.length) {
+    if (!v && !pendingItems.length) {
       if (micBtn && micBtn.classList.contains('avail')) micBtn.click();
       return;
     }

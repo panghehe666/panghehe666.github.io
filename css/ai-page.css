@@ -192,3 +192,4 @@ body.ai-standalone #ai-chat .ai-chip:active { background: #f0f0f0 !important; }
 body.ai-standalone #ai-chat .ai-file-chip { background: #f4f4f4; border-color: #e5e5e5; color: #333; }
 body.ai-standalone #ai-chat .ai-file-x { color: #999; }
 body.ai-standalone #ai-chat .ai-file-x:hover { color: #111; }
+body.ai-standalone #ai-chat .ai-file-chip.img { background: #f4f4f4; border-color: #e5e5e5; }

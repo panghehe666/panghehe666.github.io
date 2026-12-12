@@ -1081,3 +1081,7 @@
   cursor: pointer; padding: 0 2px; line-height: 1; border-radius: 4px;
 }
 #ai-chat .ai-file-chip .ai-file-x:hover { color: #fff; }
+
+/* 图片附件缩略图 */
+#ai-chat .ai-file-chip.img { padding: 3px 6px 3px 3px; }
+#ai-chat .ai-file-chip.img img { width: 30px; height: 30px; object-fit: cover; border-radius: 6px; flex: none; display: block; }
