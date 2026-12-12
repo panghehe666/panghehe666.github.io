@@ -152,3 +152,6 @@ body.ai-standalone #ai-chat .ai-switch input:checked + .ai-switch-t { background
 body.ai-standalone #ai-chat .ai-mem-auto input { accent-color: #0d0d0d; }
 body.ai-standalone #ai-chat .ai-dots i { background: #9a9a9a; }
 body.ai-standalone #ai-chat .ai-dim { color: #7b7b7b; }
+
+/* 常用问题卡片:圆角更圆一点 */
+body.ai-standalone #ai-chat .ai-chip { border-radius: 22px; }
