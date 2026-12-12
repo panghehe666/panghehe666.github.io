@@ -209,6 +209,7 @@
       input = $('ai-input'), sendBtn = $('ai-send'), modelBtn = $('ai-model'),
       modelName = $('ai-model-name'), modeBtn = $('ai-mode'), modeName = $('ai-mode-name'),
       thinkBtn = $('ai-think'), thinkName = $('ai-think-name'),
+      attachBtn = $('ai-attach'), filesRow = $('ai-files'),
       tipEl = $('ai-tip'), micBtn = $('ai-mic'),
       warn = $('ai-warn'), warnBtn = $('ai-warn-btn'),
       sheetSet = $('ai-sheet-set'), sheetHist = $('ai-sheet-hist'), sheetMem = $('ai-sheet-mem'),
@@ -1247,7 +1248,11 @@
   /* ---------------- 主流程 ---------------- */
   function ask(text) {
     text = String(text || '').trim();
-    if (!text || busy) return;
+    if (busy) return;
+    if (!text && !pendingFiles.length) return;
+    lastFiles = pendingFiles.slice();
+    pendingFiles = [];
+    renderFiles();
     liveFrag = null; liveSid = ''; liveQNode = null;
 
     if (!ready()) {
@@ -1335,9 +1340,9 @@
       addUser(text);
       var ln = addAssistant();
       render(ln, localReply, '', [], true);
-      tMsgs.push({ role: 'user', content: '【我的问题】\n' + text });
+      tMsgs.push({ role: 'user', content: '【我的问题】\n' + text + fileBlock() });
       tMsgs.push({ role: 'assistant', content: localReply });
-      saveTurnTo(sid0, text, localReply, '【我的问题】\n' + text);
+      saveTurnTo(sid0, text, localReply, '【我的问题】\n' + text + fileBlock());
       return;
     }
 
@@ -1356,11 +1361,11 @@
     var node = preNode;
     if (!node) {
       hideHello();
-      liveQNode = addUser(text);
+      liveQNode = addUser(text + fileNamesNote());
       node = addAssistant();
       var ps0 = findSession(sid0);
       if (ps0) {
-        ps0.pending = { q: text, a: '', rea: '' };
+        ps0.pending = { q: text + fileNamesNote(), a: '', rea: '' };
         ps0.ts = Date.now();
         persistSessions();
       }
@@ -1378,7 +1383,7 @@
 
     if (freeMode()) {
       /* 白嫖模式:不加载索引、不检索;问题原样发送;只挂「联网类」工具,博客工具仍隔离 */
-      var furi = text + (webBlock || '') + (memCtx ? '\n\n' + memCtx : '');
+      var furi = text + fileBlock() + (webBlock || '') + (memCtx ? '\n\n' + memCtx : '');
       var freeToolMsgs = [];
       var freeDepth = 0;
       var freeToolsOff = false;
@@ -1555,6 +1560,7 @@
           }
           if (webBlock) uc += webBlock;
           if (memCtx) uc += '\n\n' + memCtx;
+          uc += fileBlock();
           if (force) uc += '\n\n(材料已经给全了。请直接给出最终回答,不要输出 [[MORE]];确实不知道就用一两句话说明。)';
           var messages = [{ role: 'system', content: sysPrompt() }]
             .concat(history)
@@ -1724,6 +1730,58 @@
     return out;
   }
 
+  /* ---------- 文件上传(文本类,可选) ---------- */
+  var pendingFiles = [], lastFiles = [], fileInputEl = null;
+  function fileBlock() {
+    if (!lastFiles.length) return '';
+    return '\n\n【上传文件】\n' + lastFiles.map(function (f) {
+      return '## ' + f.name + '\n' + String(f.text || '').slice(0, 8000);
+    }).join('\n\n');
+  }
+  function fileNamesNote() {
+    if (!lastFiles.length) return '';
+    return '\n\n📎 ' + lastFiles.map(function (f) { return f.name; }).join('、');
+  }
+  function renderFiles() {
+    if (!filesRow) return;
+    filesRow.style.display = pendingFiles.length ? 'flex' : 'none';
+    filesRow.innerHTML = pendingFiles.map(function (f, i) {
+      return '<span class="ai-file-chip">' + esc(f.name) +
+        '<button type="button" class="ai-file-x" data-i="' + i + '" aria-label="移除">×</button></span>';
+    }).join('');
+  }
+  function openFilePicker() {
+    if (!fileInputEl) {
+      fileInputEl = document.createElement('input');
+      fileInputEl.type = 'file';
+      fileInputEl.multiple = true;
+      fileInputEl.accept = '.txt,.md,.markdown,.json,.csv,.log,.py,.js,.ts,.html,.css,.xml,.yaml,.yml,.ini,.toml,.sh,.java,.c,.cpp,.go,.rs';
+      fileInputEl.style.display = 'none';
+      document.body.appendChild(fileInputEl);
+      fileInputEl.addEventListener('change', function () {
+        var list = Array.prototype.slice.call(fileInputEl.files || []);
+        fileInputEl.value = '';
+        list.forEach(function (f) {
+          if (pendingFiles.length >= 3) return;
+          if (f.size > 200 * 1024) return; /* 过大文件跳过,不影响发送 */
+          var rd = new FileReader();
+          rd.onload = function () {
+            pendingFiles.push({ name: f.name, text: String(rd.result || '') });
+            renderFiles();
+          };
+          rd.onerror = function () {};
+          rd.readAsText(f);
+        });
+      });
+    }
+    fileInputEl.click();
+  }
+  if (filesRow) filesRow.addEventListener('click', function (e) {
+    var x = e.target.closest ? e.target.closest('.ai-file-x') : null;
+    if (x) { pendingFiles.splice(+x.getAttribute('data-i'), 1); renderFiles(); }
+  });
+  if (attachBtn) attachBtn.addEventListener('click', openFilePicker);
+
   function updateSend() {
     if (busy) {
       sendBtn.classList.remove('ready');
@@ -1731,7 +1789,7 @@
       sendBtn.setAttribute('aria-label', '停止生成');
     } else {
       sendBtn.classList.remove('stop');
-      var hasTxt = !!input.value.trim();
+      var hasTxt = !!input.value.trim() || pendingFiles.length > 0;
       sendBtn.classList.toggle('ready', hasTxt);
       sendBtn.classList.toggle('empty', !hasTxt);
       sendBtn.setAttribute('aria-label', hasTxt ? '发送' : '语音输入');
@@ -2141,7 +2199,7 @@
   sendBtn.addEventListener('click', function () {
     if (busy) { stopStream(); return; }
     var v = input.value.trim();
-    if (!v) {
+    if (!v && !pendingFiles.length) {
       if (micBtn && micBtn.classList.contains('avail')) micBtn.click();
       return;
     }

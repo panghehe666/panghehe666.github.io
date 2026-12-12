@@ -103,7 +103,11 @@
     <div class="ai-foot">
       <div class="ai-inputwrap">
         <textarea id="ai-input" rows="1" placeholder="问我点什么…" enterkeyhint="send"></textarea>
+        <div class="ai-files" id="ai-files"></div>
         <div class="ai-tools">
+          <button id="ai-attach" class="ai-pill" type="button" title="上传文件（txt / md / 代码等文本文件，最多 3 个）">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21.4 11.5l-8.9 8.9a5.5 5.5 0 0 1-7.8-7.8l9.2-9.2a3.7 3.7 0 0 1 5.2 5.2l-9.2 9.2a1.8 1.8 0 0 1-2.6-2.6l8.3-8.3"/></svg>
+          </button>
           <button id="ai-model" class="ai-pill" type="button" title="切换模型">
             <span id="ai-model-ico" class="ai-pill-ico"></span>
             <span id="ai-model-name">DeepSeek Flash</span>

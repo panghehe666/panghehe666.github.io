@@ -1068,3 +1068,16 @@
 #ai-chat .ai-math { overflow-x: auto; overflow-y: hidden; padding: 4px 0; }
 #ai-chat .ai-a .katex-display { margin: 8px 0; }
 #ai-chat .ai-a .katex { font-size: 1.02em; }
+
+/* ---------- 上传文件胶囊 ---------- */
+#ai-chat .ai-files { display: none; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+#ai-chat .ai-file-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .1);
+  color: #c9d2dd; border-radius: 10px; padding: 3px 6px 3px 10px; font-size: 12px; max-width: 100%;
+}
+#ai-chat .ai-file-chip .ai-file-x {
+  border: none; background: none; color: #8b95a1; font-size: 13px;
+  cursor: pointer; padding: 0 2px; line-height: 1; border-radius: 4px;
+}
+#ai-chat .ai-file-chip .ai-file-x:hover { color: #fff; }

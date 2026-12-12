@@ -187,3 +187,8 @@ body.ai-standalone #ai-chat .ai-chip {
 body.ai-standalone #ai-chat .ai-chip:last-child { border-bottom: 0 !important; }
 body.ai-standalone #ai-chat .ai-chip:hover { background: #f7f7f7 !important; }
 body.ai-standalone #ai-chat .ai-chip:active { background: #f0f0f0 !important; }
+
+/* 黑白主题:文件胶囊 */
+body.ai-standalone #ai-chat .ai-file-chip { background: #f4f4f4; border-color: #e5e5e5; color: #333; }
+body.ai-standalone #ai-chat .ai-file-x { color: #999; }
+body.ai-standalone #ai-chat .ai-file-x:hover { color: #111; }
