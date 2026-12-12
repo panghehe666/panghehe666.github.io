@@ -1063,3 +1063,8 @@
 #ai-chat .ai-send .ai-ico-mic { display: none; }
 #ai-chat .ai-send.empty:not(.stop) .ai-ico-send { display: none; }
 #ai-chat .ai-send.empty:not(.stop) .ai-ico-mic { display: block; }
+
+/* 数学公式块 */
+#ai-chat .ai-math { overflow-x: auto; overflow-y: hidden; padding: 4px 0; }
+#ai-chat .ai-a .katex-display { margin: 8px 0; }
+#ai-chat .ai-a .katex { font-size: 1.02em; }

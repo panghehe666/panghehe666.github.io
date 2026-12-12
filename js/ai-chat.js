@@ -269,6 +269,14 @@
         esc(code.replace(/\s+$/, '')) + '</code></pre>');
       return '\u0000' + (codes.length - 1) + '\u0000';
     });
+    /* 数学块($$...$$ 与 \[...\])整体保护,避免按行拆散 */
+    var maths = [];
+    text = text.replace(/\$\$([\s\S]*?)\$\$|\\\[([\s\S]*?)\\\]/g, function (m, a, b) {
+      var disp = a != null;
+      var body = disp ? a : b;
+      maths.push('<div class="ai-math">' + (disp ? '$$' : '\\[') + body + (disp ? '$$' : '\\]') + '</div>');
+      return '\u0002' + (maths.length - 1) + '\u0002';
+    });
     var lines = text.split('\n');
     var out = [];
     var i = 0;
@@ -316,13 +324,16 @@
         continue;
       }
       var para = [];
-      while (i < lines.length && lines[i].trim() && !boundary.test(lines[i]) && !/^\u0000\d+\u0000$/.test(lines[i])) {
+      while (i < lines.length && lines[i].trim() && !boundary.test(lines[i]) &&
+             !/^\u0000\d+\u0000$/.test(lines[i]) && !/^\u0002\d+\u0002$/.test(lines[i])) {
         para.push(lines[i]);
         i++;
       }
       if (para.length) out.push('<p>' + para.map(inlineMd).join('<br>') + '</p>');
+      var mm2 = (lines[i] || '').match(/^\u0002(\d+)\u0002$/);
+      if (mm2) { out.push(maths[+mm2[1]] || ''); i++; }
     }
-    return out.join('');
+    return out.join('').replace(/\u0002(\d+)\u0002/g, function (_, n) { return maths[+n] || ''; });
   }
 
   function renderTable(rows) {
@@ -932,6 +943,49 @@
   }
 
   var REASON_OPEN = true, REASON_T0 = 0, REASON_T1 = 0;
+  /* ---------- 数学公式渲染(KaTeX,首次用到才加载) ---------- */
+  var KATEX_READY = null;
+  function ensureKatex() {
+    if (KATEX_READY) return KATEX_READY;
+    var CDN = 'https://registry.npmmirror.com/katex/0.16.9/files/dist/';
+    KATEX_READY = new Promise(function (resolve, reject) {
+      var css = document.createElement('link');
+      css.rel = 'stylesheet';
+      css.href = CDN + 'katex.min.css';
+      document.head.appendChild(css);
+      var s1 = document.createElement('script');
+      s1.src = CDN + 'katex.min.js';
+      s1.onload = function () {
+        var s2 = document.createElement('script');
+        s2.src = CDN + 'contrib/auto-render.min.js';
+        s2.onload = function () { resolve(true); };
+        s2.onerror = function () { reject(new Error('auto-render')); };
+        document.head.appendChild(s2);
+      };
+      s1.onerror = function () { reject(new Error('katex')); };
+      document.head.appendChild(s1);
+    }).catch(function () { KATEX_READY = null; return false; });
+    return KATEX_READY;
+  }
+  function renderMathIn(el) {
+    if (!el) return;
+    ensureKatex().then(function (ok) {
+      if (!ok || !window.renderMathInElement) return;
+      try {
+        window.renderMathInElement(el, {
+          delimiters: [
+            { left: '\\[', right: '\\]', display: true },
+            { left: '\\(', right: '\\)', display: false },
+            { left: '$$', right: '$$', display: true },
+            { left: '$', right: '$', display: false }
+          ],
+          throwOnError: false,
+          ignoredTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
+        });
+      } catch (e) {}
+    });
+  }
+
   function render(node, text, reason, hits, done) {
     if (reason && thinkLevel() === 'off') reason = '';
     /* 进行中的回答节流落盘(1.2s),浏览器被杀也能恢复 */
@@ -973,6 +1027,7 @@
     }
     var stick = nearBottom();
     node.innerHTML = html;
+    if (done) renderMathIn(node);
     var hd = node.querySelector('.ai-reason-hd');
     if (hd) hd.addEventListener('click', function () {
       REASON_OPEN = !REASON_OPEN;
@@ -1753,6 +1808,7 @@
       addUser(lg[i].q);
       var node = addAssistant();
       node.innerHTML = '<div class="ai-txt">' + md(lg[i].a) + '</div>';
+      renderMathIn(node);
     }
     toBottom();
   }
@@ -1801,6 +1857,7 @@
       pd.innerHTML = '<div class="ai-txt">' + md(s.pending.a || '') + '</div>' +
         '<div class="ai-dim">（这条回答在生成时中断了，内容可能不完整）</div>';
       thread.appendChild(pd);
+      renderMathIn(pd);
       toBottom();
     }
   }
