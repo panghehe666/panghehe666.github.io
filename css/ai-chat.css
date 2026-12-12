@@ -1103,3 +1103,10 @@
   color: inherit; font-size: 12.5px; cursor: pointer; font-family: inherit;
 }
 #ai-chat .ai-key-eye:hover { background: rgba(255, 255, 255, .1); }
+
+/* 上传按钮改成圆形加号，间距与胶囊一致 */
+#ai-chat .ai-pill.ai-plus {
+  width: 30px; height: 30px; padding: 0; flex: none;
+  justify-content: center; border-radius: 50%;
+}
+#ai-chat .ai-pill.ai-plus svg { width: 16px; height: 16px; display: block; }
