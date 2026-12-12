@@ -169,3 +169,21 @@ body.ai-standalone #ai-chat .ai-chip {
 body.ai-standalone #ai-chat .ai-chip:last-child { border-bottom: 0; }
 body.ai-standalone #ai-chat .ai-chip:hover { background: #f7f7f7; }
 body.ai-standalone #ai-chat .ai-chip:active { background: #f0f0f0; }
+
+/* 强制:常用问题合并为一整块(覆盖其他规则) */
+body.ai-standalone #ai-chat .ai-chips {
+  display: flex; flex-direction: column;
+  gap: 0 !important; margin: 24px 0 0 !important;
+  background: #fff !important; border: 1px solid #e5e5e5 !important;
+  border-radius: 16px !important; overflow: hidden !important; padding: 0 !important;
+}
+body.ai-standalone #ai-chat .ai-chip {
+  display: flex; align-items: center; gap: 10px;
+  border: 0 !important; border-radius: 0 !important; background: transparent !important;
+  border-bottom: 1px solid #f0f0f0 !important;
+  padding: 15px 16px !important; margin: 0 !important;
+  transform: none !important;
+}
+body.ai-standalone #ai-chat .ai-chip:last-child { border-bottom: 0 !important; }
+body.ai-standalone #ai-chat .ai-chip:hover { background: #f7f7f7 !important; }
+body.ai-standalone #ai-chat .ai-chip:active { background: #f0f0f0 !important; }
