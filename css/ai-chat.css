@@ -1058,3 +1058,8 @@
 /* 悬浮按钮加载中反馈 */
 #ai-chat #ai-fab.loading { animation: aiFabPulse 1s ease-in-out infinite; }
 @keyframes aiFabPulse { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
+
+/* 空输入时发送键显示为录音图标 */
+#ai-chat .ai-send .ai-ico-mic { display: none; }
+#ai-chat .ai-send.empty:not(.stop) .ai-ico-send { display: none; }
+#ai-chat .ai-send.empty:not(.stop) .ai-ico-mic { display: block; }

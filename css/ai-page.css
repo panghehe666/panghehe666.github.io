@@ -116,3 +116,26 @@ body.ai-standalone #ai-chat .ai-head-t .ai-head-ico { color: #0d0d0d; }
   .ai-stage { width: 100%; }
   body.ai-standalone #ai-chat .ai-body { padding-bottom: 6px; }
 }
+
+/* ---------- 独立页:隐藏顶栏,控件移到侧栏 ---------- */
+body.ai-standalone #ai-chat .ai-head { display: none; }
+body.ai-standalone .ai-shell { height: var(--ai-vh, 100dvh); }
+body.ai-standalone #ai-chat .ai-foot { padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+body.ai-standalone #ai-chat textarea { font-size: 16px; }
+
+.ai-side-acts { display: flex; gap: 6px; margin-bottom: 8px; }
+.ai-sact {
+  flex: 1 1 0; height: 32px; border-radius: 9px; border: 1px solid #e5e5e5; background: #fff;
+  color: #444; font-size: 12.5px; cursor: pointer; transition: background .15s ease, color .15s ease;
+}
+.ai-sact:hover { background: #f0f0f0; }
+.ai-sact.on { background: #0d0d0d; color: #fff; border-color: #0d0d0d; }
+
+/* 移动端:悬浮菜单键(顶栏已隐藏) */
+@media (max-width: 860px) {
+  .ai-side-btn {
+    position: absolute; left: 10px; top: 10px; z-index: 45;
+    background: rgba(255, 255, 255, .94); border: 1px solid #ececec; border-radius: 10px;
+  }
+  body.ai-standalone #ai-chat .ai-body { padding-top: 48px; }
+}

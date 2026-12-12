@@ -55,10 +55,10 @@
   });
   if (mask) mask.addEventListener('click', closeSide);
 
-  /* 移动端:菜单按钮塞进聊天头部 */
+  /* 移动端:悬浮菜单键(顶栏已隐藏) */
   function mountBtn() {
-    var head = document.querySelector('#ai-chat .ai-head-t');
-    if (!head || document.getElementById('ai-side-btn')) return;
+    var stage = document.querySelector('.ai-stage');
+    if (!stage || document.getElementById('ai-side-btn')) return;
     var b = document.createElement('button');
     b.type = 'button';
     b.className = 'ai-side-btn';
@@ -68,14 +68,41 @@
     b.addEventListener('click', function () {
       if (side.classList.contains('open')) closeSide(); else openSide();
     });
-    head.insertBefore(b, head.firstChild);
+    stage.appendChild(b);
   }
+
+  /* 侧栏控件代理顶栏按钮 */
+  [['ai-act-web', 'ai-web'], ['ai-act-theme', 'ai-theme'], ['ai-act-set', 'ai-set']].forEach(function (pair) {
+    var b = document.getElementById(pair[0]);
+    if (!b) return;
+    b.addEventListener('click', function () {
+      var t = document.getElementById(pair[1]);
+      if (t) t.click();
+    });
+  });
+  function syncActs() {
+    var w = document.getElementById('ai-web'), act = document.getElementById('ai-act-web');
+    if (w && act) act.classList.toggle('on', w.classList.contains('on'));
+  }
+
+  /* 移动端键盘:跟随可视视口高度 */
+  function vhSync() {
+    var vv = window.visualViewport;
+    var h = vv ? vv.height : window.innerHeight;
+    document.documentElement.style.setProperty('--ai-vh', h + 'px');
+  }
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', vhSync);
+    window.visualViewport.addEventListener('scroll', vhSync);
+  }
+  window.addEventListener('resize', vhSync);
+  vhSync();
 
   function boot() {
     mountBtn();
     render();
     if (window.PHH_AI) window.PHH_AI.onChange = render;
-    setInterval(render, 1500);
+    setInterval(function () { render(); syncActs(); }, 1500);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();

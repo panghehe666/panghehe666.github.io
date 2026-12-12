@@ -1642,8 +1642,10 @@
       sendBtn.setAttribute('aria-label', '停止生成');
     } else {
       sendBtn.classList.remove('stop');
-      sendBtn.classList.toggle('ready', !!input.value.trim());
-      sendBtn.setAttribute('aria-label', '发送');
+      var hasTxt = !!input.value.trim();
+      sendBtn.classList.toggle('ready', hasTxt);
+      sendBtn.classList.toggle('empty', !hasTxt);
+      sendBtn.setAttribute('aria-label', hasTxt ? '发送' : '语音输入');
     }
   }
 
@@ -1995,7 +1997,9 @@
   /* ---------------- 事件 ---------------- */
   if (fab) fab.addEventListener('click', function () {
     if (STANDALONE) return;
-    location.href = fab.getAttribute('data-href') || '/ai/';
+    var href = fab.getAttribute('data-href') || '/ai/';
+    var w = window.open(href, '_blank');
+    if (!w) location.href = href;
   });
   $('ai-close').addEventListener('click', close);
   $('ai-set').addEventListener('click', function () { openSheet(sheetSet); });
@@ -2018,7 +2022,10 @@
   sendBtn.addEventListener('click', function () {
     if (busy) { stopStream(); return; }
     var v = input.value.trim();
-    if (!v) return;
+    if (!v) {
+      if (micBtn && micBtn.classList.contains('avail')) micBtn.click();
+      return;
+    }
     input.value = '';
     autosize();
     updateSend();

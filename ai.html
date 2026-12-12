@@ -19,7 +19,14 @@ sitemap: false
   <aside class="ai-side" id="ai-side">
     <button type="button" class="ai-new" id="ai-new-chat">＋ 新对话</button>
     <div class="ai-hist" id="ai-side-hist"></div>
-    <div class="ai-side-ft"><a href="{{ site.baseurl }}/">← 返回博客</a></div>
+    <div class="ai-side-ft">
+      <div class="ai-side-acts">
+        <button type="button" class="ai-sact" id="ai-act-web" title="联网搜索">联网</button>
+        <button type="button" class="ai-sact" id="ai-act-theme" title="明暗主题">主题</button>
+        <button type="button" class="ai-sact" id="ai-act-set" title="设置">设置</button>
+      </div>
+      <a href="{{ site.baseurl }}/">← 返回博客</a>
+    </div>
   </aside>
   <div class="ai-side-mask" id="ai-side-mask"></div>
 
