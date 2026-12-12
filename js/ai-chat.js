@@ -845,6 +845,7 @@
   }
 
   var lastNode = null, stoppedFlag = false;
+  var liveNodes = null, liveSid = '';
   function addAssistant() {
     var d = document.createElement('div');
     d.className = 'ai-a';
@@ -1175,6 +1176,7 @@
   function ask(text) {
     text = String(text || '').trim();
     if (!text || busy) return;
+    liveNodes = null; liveSid = '';
 
     if (!ready()) {
       warn.classList.add('on');
@@ -1650,6 +1652,7 @@
   }
 
   function stopStream() {
+    liveNodes = null; liveSid = '';
     if (ctrl) { try { ctrl.abort(); } catch (e) {} }
     busy = false;
     ctrl = null;
@@ -1734,6 +1737,18 @@
   function switchSession(id) {
     var s = findSession(id);
     if (!s) return;
+    /* 正在生成:先把本轮「提问+回答」节点摘下来,切走再切回时能原样挂回 */
+    if (busy && lastNode && thread.contains(lastNode)) {
+      var keep = [];
+      var pv = lastNode.previousElementSibling;
+      if (pv) keep.push(pv);
+      keep.push(lastNode);
+      for (var k = 0; k < keep.length; k++) {
+        if (keep[k].parentNode) keep[k].parentNode.removeChild(keep[k]);
+      }
+      liveNodes = keep;
+      liveSid = curId;
+    }
     curId = id;
     lsSet(LS.cur, curId);
     msgs = (s.msgs || []).slice();
@@ -1741,6 +1756,11 @@
     renderLog(s.log || []);
     closeSheets();
     renderSessions();
+    /* 切回正在生成的那个会话:把节点挂回去 */
+    if (busy && liveNodes && liveSid === id) {
+      for (var j = 0; j < liveNodes.length; j++) thread.appendChild(liveNodes[j]);
+      toBottom();
+    }
   }
   function deleteSession(id) {
     for (var i = 0; i < SESSIONS.length; i++) {
