@@ -2033,6 +2033,8 @@
   });
 
   input.addEventListener('input', function () { autosize(); updateSend(); slashInput(input); });
+  /* 初始为空时也显示录音键 */
+  updateSend();
   input.addEventListener('keydown', function (e) {
     if (slashKey(input, e)) return;
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
