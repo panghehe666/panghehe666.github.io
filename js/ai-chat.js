@@ -89,6 +89,13 @@
     for (var i = 0; i < THINK.length; i++) if (THINK[i].k === k) return THINK[i];
     return THINK[2];
   }
+  function thinkTokMul() {
+    var k = thinkLevel();
+    if (k === 'off') return 1;
+    if (k === 'low') return 1.2;
+    if (k === 'max') return 2.2;
+    return 1.5;
+  }
   function thinkDirective() {
     var k = thinkLevel();
     if (k === 'off') return '思考强度：关闭。直接给出最终答案，不要输出任何思考过程、推理步骤或自检。';
@@ -1302,12 +1309,14 @@
       var freeToolMsgs = [];
       var freeDepth = 0;
       var freeToolsOff = false;
-      function freePass() {
+      var freeRetried = false;
+      function freePass(extraMsgs, tokMul) {
         var fmessages = [{ role: 'system', content: sysPromptFree() }]
           .concat(history)
           .concat(freeToolMsgs)
-          .concat([{ role: 'user', content: furi }]);
-        var fmaxTok = (cfg().provider === 'kimi' ? 4000 : 2600) * (thinkLevel() === 'max' ? 1.5 : 1);
+          .concat([{ role: 'user', content: furi }])
+          .concat(extraMsgs || []);
+        var fmaxTok = Math.round((cfg().provider === 'kimi' ? 4000 : 2600) * thinkTokMul() * (tokMul || 1));
         var fpayload = { model: cfg().model.id, messages: fmessages, stream: true, max_tokens: fmaxTok };
         if (cfg().model.id === 'deepseek-flash') fpayload.temperature = 1.0;
         if (!freeToolsOff && freeDepth < 3 && window.PHAITOOLS && window.PHAITOOLS.list) {
@@ -1352,6 +1361,14 @@
               });
               return freePass();
             });
+          }
+          /* 只有思考没有正文:自动重试一次(要求直接给答案 + 放大上限) */
+          if (!String(facc).trim() && frea && !freeRetried) {
+            freeRetried = true;
+            return freePass([{
+              role: 'user',
+              content: '请直接输出最终答案正文,不要输出思考过程,也不要再解释。'
+            }], 1.6);
           }
           return { acc: facc, rea: frea };
         });
@@ -1473,7 +1490,7 @@
             .concat([{ role: 'user', content: uc }]);
 
           /* Kimi 是推理模型,思考过程也占 max_tokens,多给一些余量 */
-          var maxTok = (cfg().provider === 'kimi' ? (eco ? 1600 : 2600) : (eco ? 800 : 1400)) * (thinkLevel() === 'max' ? 1.5 : 1);
+          var maxTok = (cfg().provider === 'kimi' ? (eco ? 1600 : 2600) : (eco ? 800 : 1400)) * thinkTokMul();
           var payload = { model: cfg().model.id, messages: messages, stream: true, max_tokens: maxTok };
           if (cfg().model.id === 'deepseek-flash') payload.temperature = 1.0;
           /* 动态工具:注册表里有什么就给模型什么(白嫖模式不挂工具,保持隔离) */
