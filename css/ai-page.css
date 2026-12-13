@@ -199,7 +199,7 @@ body.ai-standalone #ai-chat .ai-pill.ai-plus { padding: 0; }
 
 /* 侧栏:检索范围(按标签) */
 .ai-side-tag { display: flex; align-items: center; gap: 8px; padding: 0 2px; }
-.ai-side-tag label { font-size: 12px; color: #8a8a8a; flex: none; }
+.ai-side-tag label { flex: none; display: flex; align-items: center; justify-content: center; width: 18px; height: 18px; color: #8a8a8a; }
 .ai-side-tag select {
   flex: 1 1 auto; min-width: 0; height: 32px; border-radius: 9px;
   border: 1px solid #e5e5e5; background: #fff; color: #222;
@@ -210,3 +210,4 @@ body.ai-standalone #ai-chat .ai-pill.ai-plus { padding: 0; }
 /* 首屏标题在浅色页面上太浅，改为深色 */
 body.ai-standalone #ai-chat .ai-hi1 { color: #0d0d0d; }
 body.ai-standalone #ai-chat .ai-hi2 { color: #6b6b6b; }
+.ai-side-tag label svg { width: 16px; height: 16px; display: block; }
