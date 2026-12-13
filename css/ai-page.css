@@ -206,3 +206,7 @@ body.ai-standalone #ai-chat .ai-pill.ai-plus { padding: 0; }
   font-size: 12.5px; font-family: inherit; padding: 0 8px;
 }
 .ai-side-tag select:focus { outline: none; border-color: #c9c9c9; }
+
+/* 首屏标题在浅色页面上太浅，改为深色 */
+body.ai-standalone #ai-chat .ai-hi1 { color: #0d0d0d; }
+body.ai-standalone #ai-chat .ai-hi2 { color: #6b6b6b; }
