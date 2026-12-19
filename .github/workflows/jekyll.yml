@@ -46,7 +46,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .jekyll-cache
-          key: jekyll-cache-${{ runner.os }}-${{ hashFiles('Gemfile', '_config.yml') }}
+          key: jekyll-cache-${{ runner.os }}-${{ hashFiles('Gemfile', '_config.yml', '_layouts/**', '_includes/**') }}
           restore-keys: |
             jekyll-cache-${{ runner.os }}-
           save-always: true
