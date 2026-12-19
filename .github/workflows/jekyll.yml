@@ -1,60 +1,71 @@
-# This workflow uses actions that are not certified by GitHub.
-# They are provided by a third-party and are governed by
-# separate terms of service, privacy policy, and support
-# documentation.
-
-# Sample workflow for building and deploying a Jekyll site to GitHub Pages
+# Build and deploy the Jekyll site to GitHub Pages.
+# 增量构建:上传文章后只重新渲染改动的页面,其余从 .jekyll-cache 恢复。
+# 注意:聚合页(首页/标签/feed/search.json/chat-index.json/graph.json)依赖全部文章,
+# 文章有变化时它们仍会重建;部署本身是整站替换(GitHub Pages 机制,无法只发一页)。
 name: Deploy Jekyll site to Pages
 
 on:
-  # Runs on pushes targeting the default branch
   push:
     branches: ["master"]
-
-  # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
+    inputs:
+      full:
+        description: '全量重建(忽略缓存,缓存异常时用)'
+        required: false
+        type: boolean
+        default: false
 
-# Sets permissions of the GITHUB_TOKEN to allow deployment to GitHub Pages
 permissions:
   contents: read
   pages: write
   id-token: write
 
-# Allow only one concurrent deployment, skipping runs queued between the run in-progress and latest queued.
-# However, do NOT cancel in-progress runs as we want to allow these production deployments to complete.
 concurrency:
   group: "pages"
   cancel-in-progress: false
 
 jobs:
-  # Build job
   build:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
       - name: Setup Ruby
-        # https://github.com/ruby/setup-ruby/releases/tag/v1.336.0
-        # ubuntu-latest is now ubuntu-26.04; the previous pin treated that image as
-        # self-hosted and refused to install Ruby. Ruby 3.1 is also unsupported there.
         uses: ruby/setup-ruby@de492cf36cbab201753d720ce4f4e336cd688c94
         with:
           ruby-version: '3.3'
-          bundler-cache: true # runs 'bundle install' and caches installed gems automatically
-          cache-version: 1 # Increment this number if you need to re-download cached gems
+          bundler-cache: true
+          cache-version: 1
+
       - name: Setup Pages
         id: pages
         uses: actions/configure-pages@v5
-      - name: Build with Jekyll
-        # Outputs to the './_site' directory by default
+
+      - name: Restore Jekyll build cache
+        uses: actions/cache@v4
+        with:
+          path: .jekyll-cache
+          key: jekyll-cache-${{ runner.os }}-${{ hashFiles('Gemfile', '_config.yml') }}
+          restore-keys: |
+            jekyll-cache-${{ runner.os }}-
+          save-always: true
+
+      - name: Build with Jekyll (incremental)
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.full) }}
+        run: bundle exec jekyll build --incremental --baseurl "${{ steps.pages.outputs.base_path }}"
+        env:
+          JEKYLL_ENV: production
+
+      - name: Build with Jekyll (full)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.full }}
         run: bundle exec jekyll build --baseurl "${{ steps.pages.outputs.base_path }}"
         env:
           JEKYLL_ENV: production
+
       - name: Upload artifact
-        # Automatically uploads an artifact from the './_site' directory by default
         uses: actions/upload-pages-artifact@v3
 
-  # Deployment job
   deploy:
     environment:
       name: github-pages
