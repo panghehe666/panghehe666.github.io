@@ -966,6 +966,10 @@
   }
 
   var REASON_OPEN = true, REASON_T0 = 0, REASON_T1 = 0;
+  function roundSecs() {
+    if (!REASON_T0) return 0;
+    return Math.max(1, Math.round(((REASON_T1 || Date.now()) - REASON_T0) / 1000));
+  }
   /* ---------- 数学公式渲染(KaTeX,首次用到才加载) ---------- */
   var KATEX_READY = null;
   function ensureKatex() {
@@ -1009,10 +1013,10 @@
     });
   }
 
-  function render(node, text, reason, hits, done) {
+  function render(node, text, reason, hits, done, rtSecs, noPending) {
     if (reason && thinkLevel() === 'off') reason = '';
     /* 进行中的回答节流落盘(1.2s),浏览器被杀也能恢复 */
-    if (busy && streamSid) {
+    if (!noPending && busy && streamSid) {
       var ps = findSession(streamSid);
       if (ps) {
         ps.pending = { q: ps.pending && ps.pending.q ? ps.pending.q : '', a: text || '', rea: reason || '' };
@@ -1022,13 +1026,18 @@
     }
     var html = '';
     if (reason) {
-      var secs = 0;
-      if (REASON_T0) secs = Math.max(1, Math.round(((REASON_T1 || Date.now()) - REASON_T0) / 1000));
-      var tt = REASON_T1
-        ? ('已思考 · 用时 ' + secs + ' 秒')
+      var secs = rtSecs;
+      if (secs == null) {
+        secs = 0;
+        if (REASON_T0) secs = Math.max(1, Math.round(((REASON_T1 || Date.now()) - REASON_T0) / 1000));
+      }
+      var finished = done || rtSecs != null;
+      var tt = finished
+        ? ('已思考' + (secs ? ' · 用时 ' + secs + ' 秒' : ''))
         : ('正在深度思考… ' + secs + ' 秒');
-      html += '<div class="ai-reason-wrap' + (REASON_OPEN ? '' : ' collapsed') + '">' +
-        '<button type="button" class="ai-reason-hd" aria-expanded="' + (REASON_OPEN ? 'true' : 'false') + '">' +
+      var openNow = node.__reasonOpen === undefined ? !done : !!node.__reasonOpen;
+      html += '<div class="ai-reason-wrap' + (openNow ? '' : ' collapsed') + '">' +
+        '<button type="button" class="ai-reason-hd" aria-expanded="' + (openNow ? 'true' : 'false') + '">' +
         '<span class="ai-reason-tt">' + tt + '</span><span class="ai-reason-chev">⌄</span></button>' +
         '<div class="ai-reason">' + md(reason) +
         (!done && !text ? '<span class="ai-caret">▍</span>' : '') + '</div></div>';
@@ -1053,10 +1062,13 @@
     if (done) renderMathIn(node);
     var hd = node.querySelector('.ai-reason-hd');
     if (hd) hd.addEventListener('click', function () {
-      REASON_OPEN = !REASON_OPEN;
       var wrap = hd.parentNode;
-      if (wrap) { if (REASON_OPEN) wrap.classList.remove('collapsed'); else wrap.classList.add('collapsed'); }
-      hd.setAttribute('aria-expanded', REASON_OPEN ? 'true' : 'false');
+      if (!wrap) return;
+      var nowOpen = wrap.classList.contains('collapsed');
+      if (nowOpen) wrap.classList.remove('collapsed'); else wrap.classList.add('collapsed');
+      node.__reasonOpen = nowOpen;
+      hd.setAttribute('aria-expanded', nowOpen ? 'true' : 'false');
+      REASON_OPEN = nowOpen;
     });
     /* 下一帧再滚,确保新内容已布局(思考框滚到最新一行;对话流默认跟随到底) */
     requestAnimationFrame(function () {
@@ -1507,7 +1519,7 @@
         lastUsage = null;
         tMsgs.push({ role: 'user', content: fuser });
         tMsgs.push({ role: 'assistant', content: fout || '(空)' });
-        saveTurnTo(sid0, text, fout, fuser);
+        saveTurnTo(sid0, text, fout, fuser, frea, roundSecs());
       }).catch(function (e) {
         if (stoppedFlag || (e && e.name === 'AbortError')) { stoppedFlag = false; return; }
         var m = errText(e);
@@ -1745,7 +1757,7 @@
               fullSent[hits[0].title] = 1;
             }
           }
-          saveTurnTo(sid0, text, out, res.uc);
+          saveTurnTo(sid0, text, out, res.uc, res.rea, roundSecs());
           maybeConsolidate();
         });
       })
@@ -1953,11 +1965,11 @@
     return s;
   }
   /* 把一条问答存进「指定会话」:切走也能落盘到原会话,不会被串到新会话 */
-  function saveTurnTo(sid, q, a, uc) {
+  function saveTurnTo(sid, q, a, uc, r, rt) {
     if (!a && !uc) return;
     var s = findSession(sid);
     if (!s) return;
-    s.log.push({ q: q, a: a });
+    s.log.push({ q: q, a: a, r: r || '', rt: rt || 0 });
     s.msgs.push({ role: 'user', content: uc }, { role: 'assistant', content: a || '(空)' });
     s.pending = null;
     if (!s.title) s.title = String(q).slice(0, 40);
@@ -1973,8 +1985,7 @@
     for (var i = 0; i < lg.length; i++) {
       addUser(lg[i].q);
       var node = addAssistant();
-      node.innerHTML = '<div class="ai-txt">' + md(lg[i].a) + '</div>';
-      renderMathIn(node);
+      render(node, lg[i].a, lg[i].r || '', [], true, (lg[i].rt != null ? lg[i].rt : 0), true);
     }
     toBottom();
   }
@@ -2020,10 +2031,9 @@
       addUser(s.pending.q);
       var pd = document.createElement('div');
       pd.className = 'ai-a';
-      pd.innerHTML = '<div class="ai-txt">' + md(s.pending.a || '') + '</div>' +
-        '<div class="ai-dim">（这条回答在生成时中断了，内容可能不完整）</div>';
       thread.appendChild(pd);
-      renderMathIn(pd);
+      render(pd, s.pending.a || '', s.pending.rea || '', [], true, 0, true);
+      pd.insertAdjacentHTML('beforeend', '<div class="ai-dim">（这条回答在生成时中断了，内容可能不完整）</div>');
       toBottom();
     }
   }
