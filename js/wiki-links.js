@@ -20,8 +20,8 @@
         });
       })
       .catch(function () {});
-    /* 隐私文章不在 graph.json 里,从 chat-private.json 补上标题映射 */
-    var pPri = fetch('/chat-private.json?v=' + Date.now())
+    /* 隐私文章不在 graph.json 里,从瘦身索引 private-links.json 补标题映射 */
+    var pPri = fetch('/private-links.json?v=' + Date.now())
       .then(function (r) { return r.json(); })
       .then(function (d) {
         (d.private || []).forEach(function (p) {
@@ -73,6 +73,8 @@
   function walkAndLink() {
     var host = hostEl();
     if (!host) return;
+    /* 正文没有 [[ 就不发请求,减少页面加载开销 */
+    if (host.textContent.indexOf('[[') < 0) return;
     loadMap().then(function (map) {
       var walker = document.createTreeWalker(host, NodeFilter.SHOW_TEXT, null);
       var texts = [], n;

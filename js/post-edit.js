@@ -297,7 +297,16 @@
           icon: '<span class="pe-tb-txt">[[]]</span>',
           click: function () {
             insertMd('[[');
-            setTimeout(function () { if (wikiPoke) wikiPoke(); }, 80);
+            /* 兜底:120ms 后光标前还没有 [[ 说明插入没成功,再插一次 */
+            setTimeout(function () {
+              try {
+                if (!wikiCaret()) {
+                  try { if (vd && typeof vd.focus === 'function') vd.focus(); } catch (e) {}
+                  var ok = document.execCommand('insertText', false, '[[');
+                  if (!ok) insertMd('[[');
+                }
+              } catch (e) {}
+            }, 120);
           }
         },
         '|', 'undo', 'redo', '|',
@@ -350,7 +359,7 @@
   }
 
   /* ---------------- [[ 双链自动补全(Obsidian 风格) ---------------- */
-  var WIKI = null, wikiEl = null, wikiItems = [], wikiSel = 0, wikiQ = '', wikiTimer = null, wikiBound = false, wikiPoke = null;
+  var WIKI = null, wikiEl = null, wikiItems = [], wikiSel = 0, wikiQ = '', wikiTimer = null, wikiBound = false;
 
   /* 调试浮层：仅在 ?dbg=1 时显示，用于排查补全不弹的问题 */
   var PE_WIKI_DBG = /[?&]dbg=1/.test(location.search);
@@ -373,7 +382,7 @@
   function loadWiki() {
     if (WIKI && WIKI.length) return Promise.resolve(WIKI);
     var getPub = fetch('/graph.json?v=' + Date.now()).then(function (r) { return r.json(); }).catch(function () { return {}; });
-    var getPri = fetch('/chat-private.json?v=' + Date.now()).then(function (r) { return r.json(); }).catch(function () { return {}; });
+    var getPri = fetch('/private-links.json?v=' + Date.now()).then(function (r) { return r.json(); }).catch(function () { return {}; });
     return Promise.all([getPub, getPri]).then(function (res) {
       var seen = {}, out = [];
       ((res[0] && res[0].posts) || []).forEach(function (p) {
@@ -597,7 +606,6 @@
       if (wikiTimer) clearTimeout(wikiTimer);
       wikiTimer = setTimeout(wikiUpdate, 70);
     }
-    wikiPoke = poke;
     box.addEventListener('input', poke, true);
     box.addEventListener('keyup', function (e) {
       if (e.key === 'Enter' || e.key === 'ArrowDown' || e.key === 'ArrowUp' ||
