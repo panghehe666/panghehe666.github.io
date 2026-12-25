@@ -39,5 +39,10 @@ jobs:
             echo "No image changes"
           else
             git commit -m "chore: compress oversized images for faster loading"
-            git push
+            # 文章可能同时被保存并发推送:先 rebase 再推,失败重试几次
+            for i in 1 2 3; do
+              git pull --rebase origin master || true
+              git push origin HEAD:master && break
+              sleep 6
+            done
           fi
