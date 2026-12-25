@@ -265,9 +265,10 @@
       inp.setAttribute('aria-label', '插入图片/文件');
       inp.accept = 'image/*,.pdf,.txt,.md,.markdown,.zip,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.apk';
       inp.addEventListener('change', function () {
-        var fs = inp.files;
+        /* FileList 是实时的:必须先拷贝成数组,再清空 value,否则清空后 length 变 0 */
+        var fs = Array.prototype.slice.call(inp.files || []);
         inp.value = '';
-        if (fs && fs.length) uploadFiles(fs);
+        if (fs.length) uploadFiles(fs);
       });
       item.appendChild(inp);
     } catch (e) {}
@@ -282,9 +283,9 @@
       peFileInput.style.display = 'none';
       document.body.appendChild(peFileInput);
       peFileInput.addEventListener('change', function () {
-        var fs = peFileInput.files;
+        var fs = Array.prototype.slice.call(peFileInput.files || []);
         peFileInput.value = '';
-        if (fs && fs.length) uploadFiles(fs);
+        if (fs.length) uploadFiles(fs);
       });
     }
     peFileInput.click();
