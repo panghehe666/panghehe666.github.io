@@ -186,20 +186,43 @@
       });
     })).then(function (results) {
       var uploaded = results.filter(Boolean);
-      /* Vditor 自定义 handler 不会处理 succMap,上传成功后必须主动写入正文 */
-      if (uploaded.length && vd && typeof vd.insertMD === 'function') {
+      /* 上传成功后必须主动写入正文:先聚焦(选文件后光标常丢失),insertMD → insertValue → 追加 逐级兜底 */
+      if (uploaded.length) {
         var markdown = uploaded.map(function (item) {
           var label = String(item.name).replace(/[\[\]]/g, '');
           return (item.isImg ? '!' : '') + '[' + label + '](' + item.url + ')';
-        }).join('\n\n');
-        vd.insertMD(markdown + '\n\n');
-        markDirty();
-      }
-      if (errFiles.length) {
-        setStatus('部分文件上传失败:' + esc(errFiles.join(', ')), 'err');
+        }).join('\n\n') + '\n\n';
+        var inserted = false;
+        if (vd) {
+          try { if (typeof vd.focus === 'function') vd.focus(); } catch (e) {}
+          try { if (typeof vd.insertMD === 'function') { vd.insertMD(markdown); inserted = true; } } catch (e) {}
+          if (!inserted) { try { if (typeof vd.insertValue === 'function') { vd.insertValue(markdown); inserted = true; } } catch (e) {} }
+          if (!inserted) {
+            try {
+              if (typeof vd.setValue === 'function') {
+                vd.setValue(String(vd.getValue ? vd.getValue() : '') + markdown);
+                inserted = true;
+              }
+            } catch (e) {}
+          }
+        } else if (taEl) {
+          try {
+            var i2 = taEl.selectionStart || 0, j2 = taEl.selectionEnd || 0, v2 = taEl.value;
+            taEl.value = v2.slice(0, i2) + markdown + v2.slice(j2);
+            taEl.selectionStart = taEl.selectionEnd = i2 + markdown.length;
+            inserted = true;
+          } catch (e) {}
+        }
+        if (inserted) markDirty();
+        if (errFiles.length) {
+          setStatus('部分文件上传失败:' + esc(errFiles.join(', ')) + (inserted ? '，其余已插入' : ''), 'err');
+          return '上传失败:' + errFiles.join(', ');
+        }
+        setStatus('已上传并插入 ' + uploaded.length + ' 个文件' + (inserted ? ' ✅' : '，但写入正文失败,请手动粘贴: ' + markdown.trim().slice(0, 120)), inserted ? 'ok' : 'err');
+      } else if (errFiles.length) {
+        setStatus('文件上传失败:' + esc(errFiles.join(', ')), 'err');
         return '上传失败:' + errFiles.join(', ');
       }
-      setStatus('已上传并插入 ' + uploaded.length + ' 个文件 ✅', 'ok');
     });
   }
 
