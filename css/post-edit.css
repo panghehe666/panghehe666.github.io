@@ -245,3 +245,10 @@
 
 /* 双链补全:隐私文章标记 */
 .pe-wiki-pv { flex: none; font-size: 11px; line-height: 1; color: #0a7b8f; background: #e6f4f8; border-radius: 6px; padding: 3px 5px; }
+
+/* 相册按钮:原生文件输入覆盖在按钮上,点击直接打开系统选择器 */
+.vditor-toolbar__item.pe-gallery-item { position: relative; }
+.vditor-toolbar__item.pe-gallery-item input.pe-gallery-input {
+  position: absolute; left: 0; top: 0; width: 100%; height: 100%;
+  opacity: 0; cursor: pointer; z-index: 2; padding: 0; border: 0;
+}

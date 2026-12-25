@@ -250,6 +250,29 @@
 
   /* 工具栏:相册选择器 + 光标插入 */
   var peFileInput = null;
+  /* 相册按钮:把原生 file input 透明盖在按钮上,点按钮 = 直接点 input,移动端也能可靠打开选择器 */
+  function mountGalleryInput() {
+    try {
+      var btn = document.querySelector('#pe-editor [data-type="gallery"]') || document.querySelector('.vditor-toolbar [data-type="gallery"]');
+      if (!btn) return;
+      var item = btn.parentElement;
+      if (!item || item.querySelector('input.pe-gallery-input')) return;
+      item.classList.add('pe-gallery-item');
+      var inp = document.createElement('input');
+      inp.type = 'file';
+      inp.multiple = true;
+      inp.className = 'pe-gallery-input';
+      inp.setAttribute('aria-label', '插入图片/文件');
+      inp.accept = 'image/*,.pdf,.txt,.md,.markdown,.zip,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.apk';
+      inp.addEventListener('change', function () {
+        var fs = inp.files;
+        inp.value = '';
+        if (fs && fs.length) uploadFiles(fs);
+      });
+      item.appendChild(inp);
+    } catch (e) {}
+  }
+
   function pickFiles() {
     if (!peFileInput) {
       peFileInput = document.createElement('input');
@@ -347,7 +370,7 @@
         hljs: { style: 'github' },
         markdown: { toc: true }
       },
-      after: function () { $('pe-editor').classList.remove('pe-booting'); removeLoading(); dbg('vditor: after'); },
+      after: function () { $('pe-editor').classList.remove('pe-booting'); removeLoading(); dbg('vditor: after'); mountGalleryInput(); },
       input: function () { markDirty(); dbg('vditor input callback'); }
     });
     dbg('vditor: created');
