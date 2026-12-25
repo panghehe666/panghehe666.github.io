@@ -84,6 +84,7 @@ window.__phhGraphBoot = function () {
   var ctx = cv.getContext('2d');
   var W = 0, H = 0, dpr = 1, zoom = 1, ax = 0, ay = 0, alpha = 1;
   var nodes = [], links = [], hover = null, drag = null, panning = false;
+  var WALL = null; /* 布局墙:节点位置被限制在这面墙内,碰到会反弹 */
   var moved = 0, lastX = 0, lastY = 0, downNode = null, searchQ = '';
   var pts = {}, pDist = 0, fitted = false;
   var sbarV = document.getElementById('og-sbar-v'), sbThumbV = document.getElementById('og-sthumb-v');
@@ -139,6 +140,13 @@ window.__phhGraphBoot = function () {
       nodes[q].x = cx0 + Math.cos(ang) * R0 + (Math.random() - 0.5) * 36;
       nodes[q].y = cy0 + Math.sin(ang) * R0 + (Math.random() - 0.5) * 36;
     }
+    /* 初始化布局墙:以初始环形布局为基准,四边各留 25% 呼吸空间(标签在右侧,右边多留) */
+    var lb0 = layoutBounds();
+    if (lb0) {
+      var cxb = (lb0.x0 + lb0.x1) / 2, cyb = (lb0.y0 + lb0.y1) / 2;
+      var hw = (lb0.x1 - lb0.x0) / 2 * 1.3 + 60, hh = (lb0.y1 - lb0.y0) / 2 * 1.3 + 40;
+      WALL = { x0: cxb - hw, y0: cyb - hh, x1: cxb + hw, y1: cyb + hh };
+    }
     alpha = 1;
     requestAnimationFrame(loop);
   }
@@ -180,6 +188,17 @@ window.__phhGraphBoot = function () {
       n.vx = (n.vx + n.fx) * 0.82;
       n.vy = (n.vy + n.fy) * 0.82;
       n.x += n.vx; n.y += n.vy;
+      /* 碰到墙反弹(阻尼 0.45,很快停稳);拖拽中的节点不受墙约束 */
+      if (WALL && n !== drag) {
+        var rn = rOf(n);
+        var lw = shortLabel(n.t).length * 6.6 + 8;
+        var xL = WALL.x0 + rn, xR = WALL.x1 - rn - lw;
+        var yT = WALL.y0 + rn, yB = WALL.y1 - rn;
+        if (n.x < xL) { n.x = xL; if (n.vx < 0) n.vx = -n.vx * 0.45; }
+        else if (n.x > xR) { n.x = xR; if (n.vx > 0) n.vx = -n.vx * 0.45; }
+        if (n.y < yT) { n.y = yT; if (n.vy < 0) n.vy = -n.vy * 0.45; }
+        else if (n.y > yB) { n.y = yB; if (n.vy > 0) n.vy = -n.vy * 0.45; }
+      }
     }
     alpha *= 0.992;
     if (alpha < 0.012) alpha = 0.012;
