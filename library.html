@@ -389,10 +389,18 @@ window.__phhGraphBoot = function () {
     e.preventDefault();
     var rect = cv.getBoundingClientRect();
     var mx = e.clientX - rect.left, my = e.clientY - rect.top;
-    var k = e.deltaY < 0 ? 1.12 : 1 / 1.12;
-    setZoom(zoom * k);
-    ax = mx - (mx - ax) * k;
-    ay = my - (my - ay) * k;
+    var dx = e.deltaX || 0, dy = e.deltaY || 0;
+    if (Math.abs(dy) > Math.abs(dx)) {
+      /* 只有纵向滚轮才缩放(手动缩放) */
+      var k = dy < 0 ? 1.12 : 1 / 1.12;
+      setZoom(zoom * k);
+      ax = mx - (mx - ax) * k;
+      ay = my - (my - ay) * k;
+    } else {
+      /* 横向滚轮/触控板横滑:只平移,绝不改缩放 */
+      ax -= dx;
+      ay -= dy;
+    }
     clampCam();
   }, { passive: false });
   cv.addEventListener('dblclick', function () { fitView(); });
