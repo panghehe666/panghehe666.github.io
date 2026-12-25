@@ -103,6 +103,12 @@ window.__phhGraphBoot = function () {
     return s.length > 12 ? s.slice(0, 12) + '…' : s;
   }
 
+  function setWall() {
+    var m = 56;
+    if (W < m * 2 + 160 || H < m * 2 + 120) { WALL = null; return; }
+    WALL = { x0: m, y0: m, x1: W - m, y1: H - m };
+  }
+
   function setup() {
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     var w = pane.clientWidth || 600, h = pane.clientHeight || 460;
@@ -114,6 +120,7 @@ window.__phhGraphBoot = function () {
     if (ow && oh && nodes.length) {
       var sx = W / ow, sy = H / oh;
       for (var i = 0; i < nodes.length; i++) { nodes[i].x *= sx; nodes[i].y *= sy; }
+      setWall();
     }
   }
   window.addEventListener('resize', setup);
@@ -140,13 +147,8 @@ window.__phhGraphBoot = function () {
       nodes[q].x = cx0 + Math.cos(ang) * R0 + (Math.random() - 0.5) * 36;
       nodes[q].y = cy0 + Math.sin(ang) * R0 + (Math.random() - 0.5) * 36;
     }
-    /* 初始化布局墙:以初始环形布局为基准,四边各留 25% 呼吸空间(标签在右侧,右边多留) */
-    var lb0 = layoutBounds();
-    if (lb0) {
-      var cxb = (lb0.x0 + lb0.x1) / 2, cyb = (lb0.y0 + lb0.y1) / 2;
-      var hw = (lb0.x1 - lb0.x0) / 2 * 1.3 + 60, hh = (lb0.y1 - lb0.y0) / 2 * 1.3 + 40;
-      WALL = { x0: cxb - hw, y0: cyb - hh, x1: cxb + hw, y1: cyb + hh };
-    }
+    /* 布局墙 = 100% 缩放时的可视区域(四周留 56px 边距),节点始终在这个框里 */
+    setWall();
     alpha = 1;
     requestAnimationFrame(loop);
   }
@@ -202,7 +204,7 @@ window.__phhGraphBoot = function () {
     }
     alpha *= 0.992;
     if (alpha < 0.012) alpha = 0.012;
-    if (!fitted && alpha < 0.2) { fitted = true; fitView(); }
+    if (!fitted && alpha < 0.2) { fitted = true; } /* 收敛后不动缩放,始终保持默认 100% */
   }
 
   function rOf(n) { return 4.5 + Math.min(n.deg, 10) * 0.55; }
