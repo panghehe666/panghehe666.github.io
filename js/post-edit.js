@@ -245,6 +245,7 @@
   }
   function insertMd(text) {
     try {
+      if (typeof vd !== 'undefined' && vd && typeof vd.focus === 'function') { try { vd.focus(); } catch (e) {} }
       if (typeof vd !== 'undefined' && vd && typeof vd.insertValue === 'function') {
         vd.insertValue(text);
       } else if (taEl) {
@@ -294,7 +295,10 @@
           name: 'wikilink',
           tip: '插入双链 [[ ]]',
           icon: '<span class="pe-tb-txt">[[]]</span>',
-          click: function () { insertMd('[['); }
+          click: function () {
+            insertMd('[[');
+            setTimeout(function () { if (wikiPoke) wikiPoke(); }, 80);
+          }
         },
         '|', 'undo', 'redo', '|',
         'headings', 'bold', 'italic', 'strike', 'link', '|',
@@ -346,7 +350,7 @@
   }
 
   /* ---------------- [[ 双链自动补全(Obsidian 风格) ---------------- */
-  var WIKI = null, wikiEl = null, wikiItems = [], wikiSel = 0, wikiQ = '', wikiTimer = null, wikiBound = false;
+  var WIKI = null, wikiEl = null, wikiItems = [], wikiSel = 0, wikiQ = '', wikiTimer = null, wikiBound = false, wikiPoke = null;
 
   /* 调试浮层：仅在 ?dbg=1 时显示，用于排查补全不弹的问题 */
   var PE_WIKI_DBG = /[?&]dbg=1/.test(location.search);
@@ -368,12 +372,23 @@
 
   function loadWiki() {
     if (WIKI && WIKI.length) return Promise.resolve(WIKI);
-    return fetch('/graph.json?v=' + Date.now()).then(function (r) { return r.json(); }).then(function (d) {
-      WIKI = (d.posts || []).map(function (p) {
-        return { t: p.t || '', u: p.u || '', d: p.d || '' };
-      }).filter(function (p) { return p.t && p.u; });
+    var getPub = fetch('/graph.json?v=' + Date.now()).then(function (r) { return r.json(); }).catch(function () { return {}; });
+    var getPri = fetch('/chat-private.json?v=' + Date.now()).then(function (r) { return r.json(); }).catch(function () { return {}; });
+    return Promise.all([getPub, getPri]).then(function (res) {
+      var seen = {}, out = [];
+      ((res[0] && res[0].posts) || []).forEach(function (p) {
+        if (!p.t || !p.u || seen[p.u]) return;
+        seen[p.u] = 1;
+        out.push({ t: p.t, u: p.u, d: p.d || '' });
+      });
+      ((res[1] && res[1].private) || []).forEach(function (p) {
+        if (!p.t || !p.u || seen[p.u]) return;
+        seen[p.u] = 1;
+        out.push({ t: p.t, u: p.u, d: p.d || '', pv: true });
+      });
+      WIKI = out;
       return WIKI;
-    }).catch(function () { WIKI = []; return WIKI; });
+    });
   }
 
   function wikiHost() {
@@ -449,6 +464,7 @@
       (wikiItems.length ? wikiItems.map(function (p, i) {
         return '<div class="pe-wiki-item' + (i === wikiSel ? ' on' : '') + '" data-i="' + i + '">' +
           '<span class="pe-wiki-tt">' + esc(p.t) + '</span>' +
+          (p.pv ? '<span class="pe-wiki-pv">隐私</span>' : '') +
           '<span class="pe-wiki-dt">' + esc(p.d || '') + '</span></div>';
       }).join('') : '<div class="pe-wiki-item" style="cursor:default"><span class="pe-wiki-tt" style="color:#9aa5b1">没有匹配的笔记，换个关键词试试</span></div>');
     el.classList.add('on');
@@ -581,6 +597,7 @@
       if (wikiTimer) clearTimeout(wikiTimer);
       wikiTimer = setTimeout(wikiUpdate, 70);
     }
+    wikiPoke = poke;
     box.addEventListener('input', poke, true);
     box.addEventListener('keyup', function (e) {
       if (e.key === 'Enter' || e.key === 'ArrowDown' || e.key === 'ArrowUp' ||

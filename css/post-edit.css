@@ -242,3 +242,6 @@
   display: inline-block;
   padding: 0 1px;
 }
+
+/* 双链补全:隐私文章标记 */
+.pe-wiki-pv { flex: none; font-size: 11px; line-height: 1; color: #0a7b8f; background: #e6f4f8; border-radius: 6px; padding: 3px 5px; }

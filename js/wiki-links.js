@@ -12,15 +12,24 @@
   function loadMap() {
     if (MAP) return Promise.resolve(MAP);
     var base = {};
-    return fetch('/graph.json?v=' + Date.now())
+    var pPub = fetch('/graph.json?v=' + Date.now())
       .then(function (r) { return r.json(); })
       .then(function (d) {
         (d.posts || []).forEach(function (p) {
           if (p && p.t && p.u) base[String(p.t).trim()] = p.u;
         });
-        return base;
       })
-      .catch(function () { return base; })
+      .catch(function () {});
+    /* 隐私文章不在 graph.json 里,从 chat-private.json 补上标题映射 */
+    var pPri = fetch('/chat-private.json?v=' + Date.now())
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        (d.private || []).forEach(function (p) {
+          if (p && p.t && p.u) base[String(p.t).trim()] = p.u;
+        });
+      })
+      .catch(function () {});
+    return Promise.all([pPub, pPri]).then(function () { return base; })
       .then(function (m) {
         /* 合并本机刚保存、Pages 还没发布的文章 */
         try {
