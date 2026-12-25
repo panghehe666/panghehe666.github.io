@@ -6,9 +6,9 @@ header-style: text
 catalog:      true
 tags:
     - 开源分享
+    - 隐私
 tags:
     - 开源分享
-    - 隐私
 ---
 
 * TOC
@@ -114,4 +114,4 @@ the * of money
 
 它能稳定访问github,稳定打开许多外网环境的网页。
 
-但前提是你有一个好用的梯子。
+但前提是你有一个梯子。
