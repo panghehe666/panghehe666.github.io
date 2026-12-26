@@ -20,6 +20,11 @@
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
+  function isAdmin() {
+    try {
+      return localStorage.getItem('blog_admin') === '1' && !!localStorage.getItem('blog_admin_key');
+    } catch (e) { return false; }
+  }
   function norm(u) {
     return String(u || '').replace(/^https?:\/\/[^\/]+/, '').replace(/\/+$/, '') || '/';
   }
@@ -75,7 +80,7 @@
     }
     return '<div class="kb-note" data-u="' + esc(norm(p.u)) + '" data-href="' + esc(p.u) + '">' +
       '<button class="kb-star' + (isFav(p.u) ? ' on' : '') + '" data-star="' + esc(norm(p.u)) + '" title="收藏/取消收藏" aria-label="收藏">★</button>' +
-      '<p class="t">' + esc(p.t) + '</p>' + x +
+      '<p class="t">' + (p.pv ? '🔒 ' : '') + esc(p.t) + '</p>' + x +
       '<span class="m"><span>' + esc(fmtDate(p.d)) + '</span>' + tags + deg + '</span>' +
       '</div>';
   }
@@ -218,7 +223,7 @@
     if (!sugItems.length) { sugEl.classList.remove('on'); return; }
     sugEl.innerHTML = sugItems.map(function (it, i) {
       var icon = it.k === 'note' ? SUG_FILE : SUG_TAG;
-      var label = it.k === 'note' ? esc(it.p.t) : '#' + esc(it.t);
+      var label = it.k === 'note' ? ((it.p.pv ? '🔒 ' : '') + esc(it.p.t)) : '#' + esc(it.t);
       var meta = it.k === 'note' ? esc(fmtDate(it.p.d)) : it.n + ' 篇';
       return '<button type="button" class="kb-sug-item' + (i === sugSel ? ' cur' : '') + '" data-i="' + i + '">' +
         icon + '<span class="t">' + label + '</span><span class="m">' + meta + '</span></button>';
@@ -356,6 +361,26 @@
     bind();
     bindTabs();
     render();
+
+    /* 管理员:把隐私文章(仅标题/链接/日期/标签,不含正文)并入知识库,可被搜索到;游客不加载 */
+    if (isAdmin()) {
+      fetch('/private-links.json')
+        .then(function (r) { return r.json(); })
+        .then(function (pd) {
+          var added = 0;
+          ((pd && pd.private) || []).forEach(function (p) {
+            if (!p || !p.t || !p.u) return;
+            if (state.posts.some(function (x) { return norm(x.u) === norm(p.u); })) return;
+            state.posts.push({
+              t: p.t, u: p.u, d: p.d || '', g: p.g || [], x: '',
+              out: 0, back: 0, pv: true
+            });
+            added++;
+          });
+          if (added) render();
+        })
+        .catch(function () {});
+    }
   }
 
   /* 知识库数据缓存(同一次会话内复用,加快返回速度) */

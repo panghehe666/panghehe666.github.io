@@ -7,7 +7,7 @@ sitemap: false
 {%- for post in site.posts -%}
 {%- if post.private_cipher -%}
 {%- if pn > 0 -%},{%- endif -%}
-{"t":{{ post.title | jsonify }},"u":{{ post.url | relative_url | jsonify }},"d":{{ post.date | date: "%Y-%m-%d" | jsonify }}}
+{"t":{{ post.title | jsonify }},"u":{{ post.url | relative_url | jsonify }},"d":{{ post.date | date: "%Y-%m-%d" | jsonify }},"g":{{ post.tags | jsonify }}}
 {%- assign pn = pn | plus: 1 -%}
 {%- endif -%}
 {%- endfor -%}
