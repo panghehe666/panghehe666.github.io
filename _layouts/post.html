@@ -19,12 +19,18 @@ layout: default
                     {% include multilingual-sel.html %}
                 {% endif %}
 
-                {% if page.tags contains '隐私' and page.private_cipher %}
-                <div
-                  class="private-cipher-shell"
-                  data-private-cipher="{{ page.private_cipher }}">
-                  <p>此文已客户端加密。登录管理员后自动解密。</p>
-                </div>
+                {% if page.tags contains '隐私' %}
+                  {% if page.private_cipher %}
+                  <div
+                    class="private-cipher-shell"
+                    data-private-cipher="{{ page.private_cipher }}">
+                    <p>此文已客户端加密。登录管理员后自动解密。</p>
+                  </div>
+                  {% else %}
+                  <div class="private-cipher-shell">
+                    <p>这篇文章已标记为「隐私」，但还没有加密：登录管理员后在编辑器里保存一次，就会自动加密。</p>
+                  </div>
+                  {% endif %}
                 {% else %}
 				{{ content }}
                 {% endif %}

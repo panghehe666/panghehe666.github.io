@@ -115,9 +115,23 @@
     return m ? m[1].trim() : '';
   }
   function fmGetTags(fm) {
-    var m = fm.match(/^tags\s*:[\s\S]*?(?=^\S|\z)/m);
-    if (!m) return [];
-    return (m[0].match(/^\s*-\s*([^\n]+)$/gm) || []).map(function (s) { return s.replace(/^\s*-\s*/, '').trim(); });
+    /* 逐行解析，兼容历史遗留的重复 tags 块 */
+    var lines = String(fm || '').split('\n');
+    var out = [], seen = {}, inTags = false;
+    for (var i = 0; i < lines.length; i++) {
+      var ln = lines[i];
+      if (/^tags\s*:/.test(ln)) { inTags = true; continue; }
+      if (!inTags) continue;
+      var m = ln.match(/^\s*-\s*(.+)$/);
+      if (m) {
+        var t = m[1].trim();
+        if (t && !seen[t]) { seen[t] = 1; out.push(t); }
+        continue;
+      }
+      if (/^\s*$/.test(ln)) { inTags = false; continue; }
+      inTags = false;
+    }
+    return out;
   }
   function fmSet(fm, key, val) {
     var re = new RegExp('^\\s*' + key + '\\s*:.*$', 'm');
@@ -125,8 +139,23 @@
     return fm.replace(/\s*$/, '') + '\n' + key + ': ' + val;
   }
   function fmSetTags(fm, tags) {
-    var t = fm.replace(/^tags\s*:[\s\S]*?(?=^\S|\z)/m, '').replace(/\n{2,}$/, '');
-    return (t ? t + '\n' : '') + 'tags:\n' + tags.map(function (x) { return '    - ' + x; }).join('\n');
+    /* 逐行去掉所有旧的 tags 块（含重复块），再写一份干净的新 tags */
+    var lines = String(fm || '').split('\n');
+    var out = [], inTags = false;
+    for (var i = 0; i < lines.length; i++) {
+      var ln = lines[i];
+      if (/^tags\s*:/.test(ln)) { inTags = true; continue; }
+      if (inTags) {
+        if (/^\s*-\s*/.test(ln) || /^\s*$/.test(ln)) continue;
+        inTags = false;
+      }
+      out.push(ln);
+    }
+    while (out.length && !out[out.length - 1].trim()) out.pop();
+    return out.concat(['tags:'], tags.map(function (t) { return '    - ' + t; })).join('\n');
+  }
+  function fmDel(fm, key) {
+    return String(fm || '').replace(new RegExp('^\\s*' + key + '\\s*:.*\\n?', 'm'), '');
   }
   function buildNewFM(title, tags) {
     return ['layout:       post',
@@ -784,20 +813,37 @@
     var body = getBody().replace(/[\s\n]+$/, '');
     var title = titleIn.value.trim() || '未命名';
     var tags = collectTags();
+    var wantPrivate = tags.indexOf('隐私') >= 0;
     st.busy = true;
     setStatus('文章上传中…' + spin(), 'busy');
     if (st.mode === 'new') {
       var date = dateIn.value || todayStr();
       var file = date + '-' + slugify(title) + '.md';
-      var content = '---\n' + buildNewFM(title, tags) + '\n---\n\n' + body + '\n';
-      apiPutText('_posts/' + file, content, null, 'add: ' + file).then(function (d) {
-        st = { mode: 'edit', file: file, sha: d.content && d.content.sha, fm: buildNewFM(title, tags), url: fileUrl(file), busy: false };
+      var fmNew = buildNewFM(title, tags);
+      var prepNew;
+      if (wantPrivate) {
+        prepNew = (window.PrivateCrypto && window.PrivateCrypto.encryptWithSession)
+          ? window.PrivateCrypto.encryptWithSession(body).then(function (cipher) {
+              return { fm: fmNew + '\nprivate_cipher: ' + cipher, body: '' };
+            })
+          : Promise.reject(new Error('PrivateCrypto 未加载：先在 /admin/ 登录一次管理员'));
+      } else {
+        prepNew = Promise.resolve({ fm: fmNew, body: body });
+      }
+      prepNew.then(function (r0) {
+        var content = '---\n' + r0.fm + '\n---' + (r0.body ? '\n\n' + r0.body : '') + '\n';
+        return apiPutText('_posts/' + file, content, null, 'add: ' + file).then(function (d) {
+          return { d: d, fm: r0.fm };
+        });
+      }).then(function (res) {
+        var d = res.d;
+        st = { mode: 'edit', file: file, sha: d.content && d.content.sha, fm: res.fm, url: fileUrl(file), busy: false, private: wantPrivate };
         dateIn.disabled = true;
-        nameEl.textContent = file;
+        nameEl.textContent = (wantPrivate ? '🔒 ' : '') + file;
         clearDirty();
         lastOp = { kind: 'add', path: '_posts/' + file, newSha: d.content && d.content.sha };
         cacheLocalPreview(file, fileUrl(file), body, title);
-        var el = setStatus('已添加 ✅ <b>' + esc(file) + '</b> · 本机已缓存,文章页立即显示;Pages 30–60 秒后全网生效', 'ok');
+        var el = setStatus('已添加 ✅ <b>' + esc(file) + '</b>' + (wantPrivate ? ' · 已加密为隐私文章' : '') + ' · 本机已缓存,文章页立即显示;Pages 30–60 秒后全网生效', 'ok');
         addUndoBtn(el);
       }).catch(function (e) { st.busy = false; setStatus('添加失败:' + errMsg(e), 'err'); });
     } else {
@@ -805,12 +851,15 @@
         var prev = decodeURIComponent(escape(atob(d.content)));
         var fm = fmSetTags(fmSet(st.fm, 'title', '"' + title.replace(/"/g, '\\"') + '"'), tags);
         var prep;
-        if (st.private) {
+        if (wantPrivate) {
           prep = (window.PrivateCrypto && window.PrivateCrypto.encryptWithSession)
             ? window.PrivateCrypto.encryptWithSession(body).then(function (cipher) {
                 return { fm: fmSet(fm, 'private_cipher', cipher), body: '' };
               })
-            : Promise.reject(new Error('PrivateCrypto 未加载'));
+            : Promise.reject(new Error('PrivateCrypto 未加载：先在 /admin/ 登录一次管理员'));
+        } else if (st.private) {
+          /* 去掉了「隐私」标签：解密回明文并移除密文字段 */
+          prep = Promise.resolve({ fm: fmDel(fm, 'private_cipher'), body: body });
         } else {
           prep = Promise.resolve({ fm: fm, body: body });
         }
@@ -823,11 +872,13 @@
       }).then(function (r) {
         st.sha = r.d2.content && r.d2.content.sha;
         st.fm = r.fm;
+        st.private = wantPrivate;
         st.busy = false;
         clearDirty();
+        nameEl.textContent = (wantPrivate ? '🔒 ' : '') + st.file;
         lastOp = { kind: 'edit', path: '_posts/' + st.file, prevContent: r.prev, newSha: st.sha };
         cacheLocalPreview(st.file, st.url, body, title);
-        var el = setStatus('已修改 ✅ <b>' + esc(st.file) + '</b> · 本机已缓存,文章页立即显示;Pages 30–60 秒后全网生效', 'ok');
+        var el = setStatus('已修改 ✅ <b>' + esc(st.file) + '</b>' + (wantPrivate ? ' · 已加密为隐私文章' : '') + ' · 本机已缓存,文章页立即显示;Pages 30–60 秒后全网生效', 'ok');
         addUndoBtn(el);
       }).catch(function (e) { st.busy = false; setStatus('修改失败:' + errMsg(e), 'err'); });
     }
