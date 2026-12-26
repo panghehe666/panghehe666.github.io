@@ -19,7 +19,7 @@ tags:
 
 # 一.资源的重要性
 
-好的手机资源能让手机==运行流畅==，==免费==享受各大平台资源
+好的手机资源能让手机**运行流畅**，**免费**享受各大平台资源
 
 ---
 
@@ -72,7 +72,7 @@ tags:
 
 ## 7.音乐
 
-- [MusicFree](https://github.com/maotoumao/MusicFree)
+- [MusicFree](https://github.com/maotoumao/MusicFree)：它有意思的地方在于聚会了各大音乐平台，其中包含bilibili。而bilibili几乎能搜到全网歌曲。
 
 ## 8.vpn
 
@@ -82,6 +82,7 @@ tags:
 ## 9.浏览器
 
 - [Iceraven](https://github.com/fork-maintainers/iceraven-browser)
+- Chrome
 
 ## 10.玩机权限框架（Shizuku 及相关）
 
@@ -100,7 +101,7 @@ tags:
 
 ## 11.网盘下载
 
-* [云取](https://github.com/jiayuxuan123/YunGet/releases/)
+* [云取](https://github.com/jiayuxuan123/YunGet/releases/):它的核心是把各大网盘聚合在一起。只要你事先把各大网盘的账号登陆了，你就可以在这一个软件下载高达15个网盘的资源，省去了许多步骤。
 
 ---
 
