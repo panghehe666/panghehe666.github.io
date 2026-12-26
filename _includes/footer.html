@@ -31,7 +31,7 @@
 <script src="{{ "/js/hux-blog.min.js " | prepend: site.baseurl }}"></script>
 
 <!-- Image lazy-load + CDN optimization -->
-<script src="{{ "/js/img-optimize.js" | prepend: site.baseurl }}"></script>
+<script src="{{ "/js/img-optimize.js" | prepend: site.baseurl }}?v={{ site.time | date: '%Y%m%d%H%M' }}"></script>
 
 <!-- One-click copy for code blocks -->
 <script src="{{ "/js/code-copy.js" | prepend: site.baseurl }}"></script>
