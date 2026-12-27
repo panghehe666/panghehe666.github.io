@@ -6,14 +6,12 @@ header-style: text
 catalog:      true
 tags:
     - 开源分享
-tags:
-    - 开源分享
 ---
 
 > 物尽其用 人尽其才
 
-* TOC
-  {:toc}
+[toc]
+
 
 ---
 
