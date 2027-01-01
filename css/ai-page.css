@@ -112,7 +112,7 @@ body.ai-standalone #ai-chat .ai-head-t .ai-head-ico { color: #0d0d0d; }
     width: 34px; height: 34px; border: none; background: none; color: #0d0d0d;
     font-size: 18px; cursor: pointer; padding: 0; border-radius: 8px;
   }
-  .ai-side-btn:active { background: #f0f0f0; }
+  .ai-side-btn:active { opacity: .55; }
   .ai-stage { width: 100%; }
   body.ai-standalone #ai-chat .ai-body { padding-bottom: 6px; }
 }
@@ -131,11 +131,11 @@ body.ai-standalone #ai-chat textarea { font-size: 16px; }
 .ai-sact:hover { background: #f0f0f0; }
 .ai-sact.on { background: #0d0d0d; color: #fff; border-color: #0d0d0d; }
 
-/* 移动端:悬浮菜单键(顶栏已隐藏) */
+/* 移动端:悬浮菜单键(顶栏已隐藏) —— 只留三道杠,不要外框 */
 @media (max-width: 860px) {
   .ai-side-btn {
     position: absolute; left: 10px; top: 10px; z-index: 45;
-    background: rgba(255, 255, 255, .94); border: 1px solid #ececec; border-radius: 10px;
+    background: transparent; border: none; border-radius: 0;
   }
   body.ai-standalone #ai-chat .ai-body { padding-top: 48px; }
 }
