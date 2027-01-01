@@ -63,7 +63,7 @@
     b.type = 'button';
     b.className = 'ai-side-btn';
     b.id = 'ai-side-btn';
-    b.innerHTML = '&#9776;';
+    b.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg>';
     b.setAttribute('aria-label', '历史记录');
     b.addEventListener('click', function () {
       if (side.classList.contains('open')) closeSide(); else openSide();
