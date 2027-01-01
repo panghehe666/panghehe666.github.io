@@ -55,25 +55,21 @@
   });
   if (mask) mask.addEventListener('click', closeSide);
 
-  /* 移动端:左边缘向右滑,拉出历史侧栏(取代原来的悬浮菜单键) */
-  (function edgeSwipe() {
-    var sx = 0, sy = 0, stTime = 0, tracking = false;
-    document.addEventListener('touchstart', function (e) {
-      if (e.touches.length !== 1 || window.innerWidth > 860) return;
-      var t = e.touches[0];
-      if (t.clientX > 28) return;
-      tracking = true; sx = t.clientX; sy = t.clientY; stTime = Date.now();
-    }, { passive: true });
-    document.addEventListener('touchend', function (e) {
-      if (!tracking || e.changedTouches.length !== 1) { tracking = false; return; }
-      tracking = false;
-      var t = e.changedTouches[0];
-      var dx = t.clientX - sx;
-      var dy = Math.abs(t.clientY - sy);
-      var dt = Date.now() - stTime;
-      if (dx > 55 && dy < 60 && dt < 700 && !side.classList.contains('open')) openSide();
-    }, { passive: true });
-  })();
+  /* 移动端:悬浮菜单键(顶栏已隐藏) */
+  function mountBtn() {
+    var stage = document.querySelector('.ai-stage');
+    if (!stage || document.getElementById('ai-side-btn')) return;
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'ai-side-btn';
+    b.id = 'ai-side-btn';
+    b.innerHTML = '&#9776;';
+    b.setAttribute('aria-label', '历史记录');
+    b.addEventListener('click', function () {
+      if (side.classList.contains('open')) closeSide(); else openSide();
+    });
+    stage.appendChild(b);
+  }
 
   /* 侧栏控件代理顶栏按钮 */
   [['ai-act-web', 'ai-web'], ['ai-act-theme', 'ai-theme'], ['ai-act-set', 'ai-set']].forEach(function (pair) {
@@ -141,6 +137,7 @@
   }
 
   function boot() {
+    mountBtn();
     buildTags();
     render();
     if (window.PHH_AI) window.PHH_AI.onChange = render;
@@ -148,5 +145,5 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
-  window.addEventListener('load', function () { setTimeout(render, 400); });
+  window.addEventListener('load', function () { mountBtn(); setTimeout(render, 400); });
 })();
