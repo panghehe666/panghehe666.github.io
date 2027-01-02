@@ -877,10 +877,53 @@
     ROOT.classList.add('hero-on');
   }
 
-  function addUser(text) {
+  /* 图片大图预览浮层 */
+  var imgViewEl = null;
+  function openImgView(src, alt) {
+    if (!src) return;
+    if (!imgViewEl) {
+      imgViewEl = document.createElement('div');
+      imgViewEl.className = 'ai-img-view';
+      imgViewEl.innerHTML = '<button type="button" class="ai-img-view-x" aria-label="关闭">×</button><img alt="">';
+      document.body.appendChild(imgViewEl);
+      imgViewEl.addEventListener('click', function (e) {
+        if (e.target === imgViewEl || (e.target.closest && e.target.closest('.ai-img-view-x'))) closeImgView();
+      });
+      document.addEventListener('keydown', function (e) {
+        if ((e.key === 'Escape' || e.keyCode === 27) && imgViewEl && imgViewEl.classList.contains('on')) closeImgView();
+      });
+    }
+    var im = imgViewEl.querySelector('img');
+    if (im) { im.src = src; im.alt = alt || '图片'; }
+    imgViewEl.classList.add('on');
+  }
+  function closeImgView() { if (imgViewEl) imgViewEl.classList.remove('on'); }
+
+  function addUser(text, images) {
     var d = document.createElement('div');
     d.className = 'ai-u';
-    d.textContent = text;
+    if (text) d.appendChild(document.createTextNode(text));
+    if (images && images.length) {
+      var g = document.createElement('div');
+      g.className = 'ai-u-imgs';
+      images.forEach(function (im) {
+        var src = im.thumb || im.url || im.u || '';
+        if (!src) return;
+        var full = im.url || im.u || src;
+        var name = im.name || im.n || '图片';
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'ai-u-img';
+        b.setAttribute('aria-label', '查看图片：' + name);
+        var img = document.createElement('img');
+        img.src = src;
+        img.alt = name;
+        b.appendChild(img);
+        b.addEventListener('click', function () { openImgView(full, name); });
+        g.appendChild(b);
+      });
+      if (g.children.length) d.appendChild(g);
+    }
     thread.appendChild(d);
     toBottom();
     return d;
@@ -1019,7 +1062,8 @@
     if (!noPending && busy && streamSid) {
       var ps = findSession(streamSid);
       if (ps) {
-        ps.pending = { q: ps.pending && ps.pending.q ? ps.pending.q : '', a: text || '', rea: reason || '' };
+        ps.pending = { q: ps.pending && ps.pending.q ? ps.pending.q : '', a: text || '', rea: reason || '',
+          imgs: ps.pending && ps.pending.imgs ? ps.pending.imgs : undefined };
         var nowT = Date.now();
         if (nowT - pendTimer > 1200) { pendTimer = nowT; persistSessions(); }
       }
@@ -1292,7 +1336,7 @@
     }
     lastFiles = pendingItems.filter(function (it) { return it.kind === 'file'; })
       .map(function (it) { return { name: it.name, text: it.text }; });
-    lastImages = imgs0.map(function (it) { return { name: it.name, url: it.url }; });
+    lastImages = imgs0.map(function (it) { return { name: it.name, url: it.url, thumb: it.thumb }; });
     pendingItems = [];
     renderFiles();
     liveFrag = null; liveSid = ''; liveQNode = null;
@@ -1314,7 +1358,7 @@
       if (memLocal(text)) return runAsk(text, sid0, tMsgs, '', null);
       if (window.PHAITOOLS.resetSources) { try { window.PHAITOOLS.resetSources(); } catch (e) {} }
       hideHello();
-      addUser(text);
+      addUser(text, lastImages);
       var wbar = mkSearchBar();
       thread.appendChild(wbar.el);
       toBottom();
@@ -1379,12 +1423,12 @@
     var localReply = memLocal(text);
     if (localReply) {
       hideHello();
-      addUser(text);
+      addUser(text, lastImages);
       var ln = addAssistant();
       render(ln, localReply, '', [], true);
       tMsgs.push({ role: 'user', content: '【我的问题】\n' + text + fileBlock() });
       tMsgs.push({ role: 'assistant', content: localReply });
-      saveTurnTo(sid0, text, localReply, '【我的问题】\n' + text + fileBlock());
+      saveTurnTo(sid0, text, localReply, '【我的问题】\n' + text + fileBlock(), '', 0, lastImages);
       return;
     }
 
@@ -1403,11 +1447,12 @@
     var node = preNode;
     if (!node) {
       hideHello();
-      liveQNode = addUser(text + fileNamesNote());
+      liveQNode = addUser(text + fileNamesNote(), lastImages);
       node = addAssistant();
       var ps0 = findSession(sid0);
       if (ps0) {
-        ps0.pending = { q: text + fileNamesNote(), a: '', rea: '' };
+        ps0.pending = { q: text + fileNamesNote(), a: '', rea: '',
+          imgs: lastImages.length ? lastImages.map(function (x) { return { n: x.name || '', u: x.thumb || x.url || '' }; }) : undefined };
         ps0.ts = Date.now();
         persistSessions();
       }
@@ -1519,7 +1564,7 @@
         lastUsage = null;
         tMsgs.push({ role: 'user', content: fuser });
         tMsgs.push({ role: 'assistant', content: fout || '(空)' });
-        saveTurnTo(sid0, text, fout, fuser, frea, roundSecs());
+        saveTurnTo(sid0, text, fout, fuser, frea, roundSecs(), lastImages);
       }).catch(function (e) {
         if (stoppedFlag || (e && e.name === 'AbortError')) { stoppedFlag = false; return; }
         var m = errText(e);
@@ -1757,7 +1802,7 @@
               fullSent[hits[0].title] = 1;
             }
           }
-          saveTurnTo(sid0, text, out, res.uc, res.rea, roundSecs());
+          saveTurnTo(sid0, text, out, res.uc, res.rea, roundSecs(), lastImages);
           maybeConsolidate();
         });
       })
@@ -1806,15 +1851,17 @@
     }).join('\n\n');
   }
   function fileNamesNote() {
-    if (!lastFiles.length && !lastImages.length) return '';
-    return '\n\n📎 ' + lastFiles.concat(lastImages).map(function (f) { return f.name; }).join('、');
+    if (!lastFiles.length) return '';
+    return '\n\n📎 ' + lastFiles.map(function (f) { return f.name; }).join('、');
   }
   function renderFiles() {
     if (!filesRow) return;
     filesRow.style.display = pendingItems.length ? 'flex' : 'none';
     filesRow.innerHTML = pendingItems.map(function (it, i) {
       return '<span class="ai-file-chip' + (it.kind === 'img' ? ' img' : '') + '">' +
-        (it.kind === 'img' ? '<img src="' + it.url + '" alt="">' : '') +
+        (it.kind === 'img'
+          ? '<button type="button" class="ai-thumb" data-preview="' + i + '" aria-label="预览图片"><img src="' + (it.thumb || it.url) + '" alt=""></button>'
+          : '') +
         '<span class="ai-fn">' + esc(it.name) + '</span>' +
         '<button type="button" class="ai-file-x" data-i="' + i + '" aria-label="移除">×</button></span>';
     }).join('');
@@ -1831,16 +1878,17 @@
       rd.onload = function () {
         var img = new Image();
         img.onload = function () {
-          try {
-            var maxW = 1280;
+          function scaled(maxDim, quality) {
             var w = img.naturalWidth || 1, h = img.naturalHeight || 1;
-            var scale = Math.min(1, maxW / Math.max(w, h));
+            var scale = Math.min(1, maxDim / Math.max(w, h));
             var cw = Math.max(1, Math.round(w * scale)), ch = Math.max(1, Math.round(h * scale));
             var cv = document.createElement('canvas');
             cv.width = cw; cv.height = ch;
-            var cx = cv.getContext('2d');
-            cx.drawImage(img, 0, 0, cw, ch);
-            resolve({ name: file.name, url: cv.toDataURL('image/jpeg', 0.85) });
+            cv.getContext('2d').drawImage(img, 0, 0, cw, ch);
+            return cv.toDataURL('image/jpeg', quality);
+          }
+          try {
+            resolve({ name: file.name, url: scaled(1280, 0.85), thumb: scaled(320, 0.72) });
           } catch (e) {
             resolve({ name: file.name, url: String(rd.result || '') });
           }
@@ -1865,10 +1913,10 @@
         fileInputEl.value = '';
         list.forEach(function (f) {
           if (pendingItems.length >= 3) return;
-          if (/^image\//.test(f.type || '')) {
+          if (/^image\//.test(f.type || '') || /\.(jpe?g|png|gif|webp|bmp|heic|heif)$/i.test(f.name || '')) {
             if (f.size > 8 * 1024 * 1024) return; /* 超大图片跳过 */
             processImage(f).then(function (r) {
-              if (r) { pendingItems.push({ kind: 'img', name: r.name, url: r.url }); renderFiles(); }
+              if (r) { pendingItems.push({ kind: 'img', name: r.name, url: r.url, thumb: r.thumb }); renderFiles(); }
             });
           } else {
             if (f.size > 200 * 1024) return; /* 过大文件跳过,不影响发送 */
@@ -1887,7 +1935,12 @@
   }
   if (filesRow) filesRow.addEventListener('click', function (e) {
     var x = e.target.closest ? e.target.closest('.ai-file-x') : null;
-    if (x) { pendingItems.splice(+x.getAttribute('data-i'), 1); renderFiles(); }
+    if (x) { pendingItems.splice(+x.getAttribute('data-i'), 1); renderFiles(); return; }
+    var pv = e.target.closest ? e.target.closest('.ai-thumb') : null;
+    if (pv) {
+      var it = pendingItems[+pv.getAttribute('data-preview')];
+      if (it) openImgView(it.url || it.thumb, it.name);
+    }
   });
   if (attachBtn) attachBtn.addEventListener('click', openFilePicker);
 
@@ -1965,14 +2018,18 @@
     return s;
   }
   /* 把一条问答存进「指定会话」:切走也能落盘到原会话,不会被串到新会话 */
-  function saveTurnTo(sid, q, a, uc, r, rt) {
+  function saveTurnTo(sid, q, a, uc, r, rt, imgs) {
     if (!a && !uc) return;
     var s = findSession(sid);
     if (!s) return;
-    s.log.push({ q: q, a: a, r: r || '', rt: rt || 0 });
+    var entry = { q: q, a: a, r: r || '', rt: rt || 0 };
+    if (imgs && imgs.length) {
+      entry.imgs = imgs.map(function (x) { return { n: x.name || x.n || '', u: x.thumb || x.url || x.u || '' }; });
+    }
+    s.log.push(entry);
     s.msgs.push({ role: 'user', content: uc }, { role: 'assistant', content: a || '(空)' });
     s.pending = null;
-    if (!s.title) s.title = String(q).slice(0, 40);
+    if (!s.title) s.title = String(q).slice(0, 40) || '图片';
     s.ts = Date.now();
     persistSessions();
   }
@@ -1983,7 +2040,7 @@
     if (!lg || !lg.length) { showHello(); return; }
     hideHello();
     for (var i = 0; i < lg.length; i++) {
-      addUser(lg[i].q);
+      addUser(lg[i].q, lg[i].imgs);
       var node = addAssistant();
       render(node, lg[i].a, lg[i].r || '', [], true, (lg[i].rt != null ? lg[i].rt : 0), true);
     }
@@ -2028,7 +2085,7 @@
       toBottom();
     } else if (s.pending && s.pending.q) {
       /* 该会话有中断/未完成的一轮:从数据恢复出来 */
-      addUser(s.pending.q);
+      addUser(s.pending.q, s.pending.imgs);
       var pd = document.createElement('div');
       pd.className = 'ai-a';
       thread.appendChild(pd);
@@ -2225,8 +2282,7 @@
         return !q || t.toLowerCase().indexOf(q) >= 0;
       }).slice(0, 8);
       if (!slashList.length) {
-        slashMenu.innerHTML = '<div class="ai-slash-empty">没有匹配的文章(输入更多关键词)</div>';
-        slashMenu.classList.add('on');
+        slashClose();
         return;
       }
       slashIdx = 0;
@@ -2285,7 +2341,10 @@
     return false;
   }
   function slashInput(el) {
-    if ((el.value || '').indexOf('/') >= 0) slashOpen(el);
+    var v = el.value || '';
+    var idx = v.lastIndexOf('/');
+    /* 只有行首或空白后的「/」才当文章检索触发，避免数学式/链接里的斜杠弹出遮挡 */
+    if (idx >= 0 && (idx === 0 || /\s/.test(v.charAt(idx - 1)))) slashOpen(el);
     else slashClose();
   }
 
