@@ -209,7 +209,7 @@
       input = $('ai-input'), sendBtn = $('ai-send'), modelBtn = $('ai-model'),
       modelName = $('ai-model-name'), modeBtn = $('ai-mode'), modeName = $('ai-mode-name'),
       thinkBtn = $('ai-think'), thinkName = $('ai-think-name'),
-      attachBtn = $('ai-attach'), filesRow = $('ai-files'),
+      attachBtn = $('ai-attach'), filesRow = $('ai-files'), heroFiles = $('ai-hero-files'),
       tipEl = $('ai-tip'), micBtn = $('ai-mic'),
       warn = $('ai-warn'), warnBtn = $('ai-warn-btn'),
       sheetSet = $('ai-sheet-set'), sheetHist = $('ai-sheet-hist'), sheetMem = $('ai-sheet-mem'),
@@ -1855,9 +1855,7 @@
     return '\n\n📎 ' + lastFiles.map(function (f) { return f.name; }).join('、');
   }
   function renderFiles() {
-    if (!filesRow) return;
-    filesRow.style.display = pendingItems.length ? 'flex' : 'none';
-    filesRow.innerHTML = pendingItems.map(function (it, i) {
+    var html = pendingItems.map(function (it, i) {
       return '<span class="ai-file-chip' + (it.kind === 'img' ? ' img' : '') + '">' +
         (it.kind === 'img'
           ? '<button type="button" class="ai-thumb" data-preview="' + i + '" aria-label="预览图片"><img src="' + (it.thumb || it.url) + '" alt=""></button>'
@@ -1865,6 +1863,11 @@
         '<span class="ai-fn">' + esc(it.name) + '</span>' +
         '<button type="button" class="ai-file-x" data-i="' + i + '" aria-label="移除">×</button></span>';
     }).join('');
+    [filesRow, heroFiles].forEach(function (row) {
+      if (!row) return;
+      row.style.display = pendingItems.length ? 'flex' : 'none';
+      row.innerHTML = html;
+    });
   }
   function flashTip(msg) {
     if (!tipEl) return;
@@ -1933,7 +1936,7 @@
     }
     fileInputEl.click();
   }
-  if (filesRow) filesRow.addEventListener('click', function (e) {
+  function onFilesClick(e) {
     var x = e.target.closest ? e.target.closest('.ai-file-x') : null;
     if (x) { pendingItems.splice(+x.getAttribute('data-i'), 1); renderFiles(); return; }
     var pv = e.target.closest ? e.target.closest('.ai-thumb') : null;
@@ -1941,7 +1944,9 @@
       var it = pendingItems[+pv.getAttribute('data-preview')];
       if (it) openImgView(it.url || it.thumb, it.name);
     }
-  });
+  }
+  if (filesRow) filesRow.addEventListener('click', onFilesClick);
+  if (heroFiles) heroFiles.addEventListener('click', onFilesClick);
   if (attachBtn) attachBtn.addEventListener('click', openFilePicker);
 
   /* Key 显示/隐藏(方便自己复制当前 Key) */
@@ -2499,7 +2504,7 @@
     heroInput.style.height = 'auto';
     ask(v);
   }
-  if (heroPlus) heroPlus.addEventListener('click', function () { newSession(); closeSheets(); });
+  if (heroPlus) heroPlus.addEventListener('click', function () { closeSheets(); openFilePicker(); });
   if (heroSend) heroSend.addEventListener('click', sendHero);
   if (heroInput) {
     heroInput.addEventListener('input', function () {
