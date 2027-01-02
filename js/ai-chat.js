@@ -1869,10 +1869,22 @@
       row.innerHTML = html;
     });
   }
+  var flashEl = null, flashTimer = 0;
   function flashTip(msg) {
-    if (!tipEl) return;
-    tipEl.textContent = msg;
-    setTimeout(function () { if (tipEl) tipEl.textContent = 'AI 也会出错,回答来自我的文章'; }, 2600);
+    if (tipEl) tipEl.textContent = msg;
+    if (!flashEl) {
+      flashEl = document.createElement('div');
+      flashEl.className = 'ai-flash-tip';
+      flashEl.setAttribute('role', 'status');
+      document.body.appendChild(flashEl);
+    }
+    flashEl.textContent = msg;
+    flashEl.classList.add('on');
+    clearTimeout(flashTimer);
+    flashTimer = setTimeout(function () {
+      if (flashEl) flashEl.classList.remove('on');
+      if (tipEl) tipEl.textContent = 'AI 也会出错,回答来自我的文章';
+    }, 2600);
   }
   /* 图片压缩到最长边 1280,JPG,便于发送 */
   function processImage(file) {
@@ -1917,9 +1929,10 @@
         list.forEach(function (f) {
           if (pendingItems.length >= 3) return;
           if (/^image\//.test(f.type || '') || /\.(jpe?g|png|gif|webp|bmp|heic|heif)$/i.test(f.name || '')) {
-            if (f.size > 8 * 1024 * 1024) return; /* 超大图片跳过 */
+            if (f.size > 30 * 1024 * 1024) { flashTip('图片超过 30MB，换一张小一点的吧'); return; }
             processImage(f).then(function (r) {
               if (r) { pendingItems.push({ kind: 'img', name: r.name, url: r.url, thumb: r.thumb }); renderFiles(); }
+              else { flashTip('这张图片读取失败，试试从相册重新选择'); }
             });
           } else {
             if (f.size > 200 * 1024) return; /* 过大文件跳过,不影响发送 */
@@ -2499,7 +2512,7 @@
   function sendHero() {
     if (!heroInput) return;
     var v = heroInput.value.trim();
-    if (!v) return;
+    if (!v && !pendingItems.length) return;
     heroInput.value = '';
     heroInput.style.height = 'auto';
     ask(v);

@@ -1150,3 +1150,16 @@
   color: #fff; font-size: 24px; line-height: 1; cursor: pointer;
 }
 .ai-img-view .ai-img-view-x:hover { background: rgba(255, 255, 255, .28); }
+
+/* 错误/提示条：首屏也可见 */
+.ai-flash-tip {
+  position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 16px);
+  transform: translate(-50%, -8px); z-index: 9998;
+  max-width: 88vw; padding: 9px 14px; border-radius: 10px;
+  background: rgba(24, 28, 34, .94); color: #fff;
+  font-size: 13px; line-height: 1.5; text-align: center;
+  opacity: 0; pointer-events: none;
+  transition: opacity .18s ease, transform .18s ease;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .28);
+}
+.ai-flash-tip.on { opacity: 1; transform: translate(-50%, 0); }
